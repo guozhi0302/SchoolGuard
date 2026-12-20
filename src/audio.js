@@ -24,3 +24,97 @@ export const sfx = {
   faint() { tone(400, .8, 'sine', .12, 0, 80); },
   step() { tone(120, .05, 'triangle', .03); },
 };
+
+// ---------------------------------------------------------------- 列車音效 (純合成、隨距離與左右位置變化)
+//   三種列車各有不同聲音：emu 電聯車 (電力變頻高音嗡鳴 + 輕快雙音喇叭)、chu 莒光號 (機車牽引：低沉震動 + 厚重接縫聲 + 低音氣笛)、
+//   ptd 普悠瑪 (傾斜式電聯車：更輕更尖的風切聲 + 明亮短促雙響笛)。
+const TRAIN = {
+  emu: { rumbleF: 260, rumbleG: 0.55, whooshF: 1500, whooshG: 0.30, whineBase: 300, whineK: 12, whineWave: 'sine', whineG: 0.07, hum: 0, clackSp: 19.5, clackF: 340, clackG: 0.55,
+    horn: [[520, 0.28, 0], [415, 0.55, 0.3]], hornWave: 'square', hornG: 0.05 },
+  chu: { rumbleF: 150, rumbleG: 0.95, whooshF: 900, whooshG: 0.22, whineBase: 0, whineK: 0, whineWave: 'sine', whineG: 0, hum: 58, clackSp: 21.5, clackF: 190, clackG: 0.85,
+    horn: [[233, 1.3, 0], [311, 1.3, 0]], hornWave: 'sawtooth', hornG: 0.045 },
+  ptd: { rumbleF: 220, rumbleG: 0.4, whooshF: 2300, whooshG: 0.38, whineBase: 520, whineK: 16, whineWave: 'triangle', whineG: 0.06, hum: 0, clackSp: 20, clackF: 420, clackG: 0.38,
+    horn: [[660, 0.18, 0], [880, 0.18, 0.26], [660, 0.18, 0.62], [880, 0.35, 0.88]], hornWave: 'square', hornG: 0.04 },
+};
+let noiseBuf = null;
+function getNoise() {
+  if (noiseBuf || !ctx) return noiseBuf;
+  const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return (noiseBuf = b);
+}
+const voices = [];
+function makeVoice(kind) {
+  const P = TRAIN[kind], nb = getNoise();
+  const master = ctx.createGain(); master.gain.value = 0;
+  const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (pan) { master.connect(pan); pan.connect(ctx.destination); } else master.connect(ctx.destination);
+  const loopNoise = (type, f, q, g) => {
+    const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    const gn = ctx.createGain(); gn.gain.value = g; s.connect(fl).connect(gn).connect(master); s.start();
+    return { s, fl, gn };
+  };
+  const rumble = loopNoise('lowpass', P.rumbleF, 0.7, P.rumbleG);
+  const whoosh = loopNoise('bandpass', P.whooshF, 0.6, P.whooshG);
+  const oscs = [];
+  const addOsc = (type, f, g) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; const gn = ctx.createGain(); gn.gain.value = g; o.connect(gn).connect(master); o.start(); oscs.push({ o, gn }); return { o, gn }; };
+  const whine = P.whineBase ? addOsc(P.whineWave, P.whineBase, P.whineG) : null;
+  let hum = null, lfo = null;
+  if (P.hum) {   // 機車柴油/電動機的低頻震動：鋸齒波 + 慢速顫動
+    hum = addOsc('sawtooth', P.hum, 0.05);
+    lfo = ctx.createOscillator(); lfo.frequency.value = 7; const lg = ctx.createGain(); lg.gain.value = 0.03; lfo.connect(lg).connect(hum.gn.gain); lfo.start(); oscs.push({ o: lfo, gn: lg });
+  }
+  return { kind, P, master, pan, rumble, whoosh, whine, hum, oscs, srcs: [rumble.s, whoosh.s], dist: 0, horned: false, clackAcc: 0, pending: 0 };
+}
+function killVoice(v) {
+  try { v.srcs.forEach((s) => s.stop()); v.oscs.forEach((q) => q.o.stop()); v.master.disconnect(); } catch (e) { /* ignore */ }
+}
+function clack(v, amp) {   // 一次「喀噠」：輪子過軌道接縫 (短促濾波雜訊)
+  const t0 = ctx.currentTime, P = v.P, nb = getNoise();
+  const s = ctx.createBufferSource(); s.buffer = nb; s.playbackRate.value = 0.7 + Math.random() * 0.6;
+  const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = P.clackF * (0.85 + Math.random() * 0.3); fl.Q.value = 2.2;
+  const g = ctx.createGain(); g.gain.setValueAtTime(P.clackG * amp, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
+  s.connect(fl).connect(g).connect(v.master); s.start(t0, Math.random()); s.stop(t0 + 0.09);
+}
+function horn(v) {
+  const t0 = ctx.currentTime, P = v.P;
+  for (const [f, dur, when] of P.horn) {
+    const o = ctx.createOscillator(); o.type = P.hornWave; o.frequency.value = f;
+    const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = f * 3;
+    const g = ctx.createGain(); const a = t0 + when;
+    g.gain.setValueAtTime(0.0001, a); g.gain.exponentialRampToValueAtTime(P.hornG, a + 0.05); g.gain.setValueAtTime(P.hornG, a + dur - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, a + dur);
+    o.connect(fl).connect(g).connect(v.master); o.start(a); o.stop(a + dur + 0.05);
+  }
+}
+/** 每幀呼叫：slot = 軌道編號、kind = 'emu' | 'chu' | 'ptd'、x/z = 列車位置、dir = 行進方向 (±1)、v = 速度 (m/s)。
+ *  停止呼叫 (列車駛離或遊戲暫停) 時聲音會在約 0.3 秒內淡出。 */
+export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167) {
+  if (!ctx || muted || ctx.state !== 'running') return;
+  let vo = voices[slot];
+  if (vo && vo.kind !== kind) { killVoice(vo); vo = voices[slot] = null; }
+  if (!vo) vo = voices[slot] = makeVoice(kind);
+  const now = ctx.currentTime, P = vo.P;
+  const d = Math.hypot(x, z - 3);                          // 與警衛 (原點附近) 的距離
+  const amp = 2.6 / (1 + (d / 28) * (d / 28));               // 越近越大聲，遠處漸弱
+  const vr = dir * v * (x / Math.max(d, 1)) * -1;            // 朝警衛接近時為正 → 都卜勒：接近音調偏高、遠離偏低
+  const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
+  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.9, now, 0.08);
+  vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
+  if (vo.pan) vo.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x / 45)), now, 0.1);
+  const sp = Math.min(1, v / 26);
+  vo.whoosh.gn.gain.setTargetAtTime(P.whooshG * (0.35 + 0.9 * sp), now, 0.1);
+  vo.whoosh.fl.frequency.setTargetAtTime(P.whooshF * dop, now, 0.1);
+  vo.rumble.fl.frequency.setTargetAtTime(P.rumbleF * (0.8 + 0.5 * sp), now, 0.1);
+  if (vo.whine) vo.whine.o.frequency.setTargetAtTime((P.whineBase + P.whineK * v) * dop, now, 0.1);
+  if (vo.hum) vo.hum.o.frequency.setTargetAtTime(P.hum * (0.85 + 0.3 * sp) * dop, now, 0.1);
+  // 過軌道接縫的「喀噠、喀噠」：每隔一節車廂的長度出現一組 (前後轉向架各一下)
+  vo.clackAcc += v * dt;
+  if (vo.clackAcc >= P.clackSp) { vo.clackAcc -= P.clackSp; clack(vo, 1); setTimeout(() => { if (ctx && !muted) clack(vo, 0.8); }, 120); }
+}
+/** 列車駛離後釋放該軌道的聲音節點 */
+export function trainSoundStop(slot) {
+  const vo = voices[slot]; if (!vo) return; voices[slot] = null;
+  vo.master.gain.cancelScheduledValues(ctx.currentTime); vo.master.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+  setTimeout(() => killVoice(vo), 600);
+}

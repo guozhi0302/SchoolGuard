@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { loadAll } from './assets.js';
 import * as W from './world.js';
 import { drawSticker, CURRENT_YEAR, stickerLabel } from './sticker.js';
-import { sfx, initAudio, toggleMute } from './audio.js';
+import { sfx, initAudio, toggleMute, trainSound, trainSoundStop } from './audio.js';
 import { shade, shadeAt, updateClouds } from './shade.js';
 import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY } from './path.js';
 
@@ -1269,7 +1269,7 @@ function updateHud(dt = 0.016) {
 //   台鐵靠左行駛：往 +x 的列車走遠側軌 (z=-51.8)，往 -x 的列車走近側軌 (z=-47.8)；兩軌中心距 4.0 m、車體寬 2.9 m
 const TRAIN_SLOTS = [{ dir: 1, z: -51.8 }, { dir: -1, z: -47.8 }].map((q, i) => ({ ...q, set: null, cur: null, t: 4 + i * 7 + Math.random() * 10, x: 0, v: 24 }));
 function updateTrain(dt) {
-  for (const sl of TRAIN_SLOTS) {
+  for (const [si, sl] of TRAIN_SLOTS.entries()) {
     if (!sl.set) { sl.set = makeTrains(); W.scene.add(sl.set.emu, sl.set.chu, sl.set.ptd); }
     if (!sl.cur) {
       sl.t -= dt;
@@ -1282,8 +1282,9 @@ function updateTrain(dt) {
       sl.cur.visible = true;
     }
     sl.x += sl.dir * sl.v * dt;
-    if (Math.abs(sl.x) > 105 + sl.cur.userData.len / 2 + 2 && Math.sign(sl.x) === sl.dir) { sl.cur.visible = false; sl.cur = null; sl.t = 12 + Math.random() * 25; continue; }
+    if (Math.abs(sl.x) > 105 + sl.cur.userData.len / 2 + 2 && Math.sign(sl.x) === sl.dir) { sl.cur.visible = false; sl.cur = null; sl.t = 12 + Math.random() * 25; trainSoundStop(si); continue; }
     sl.cur.position.set(sl.x, 7.0, sl.z);   // 軌面 y=7.0
+    if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.emu ? 'emu' : sl.cur === sl.set.chu ? 'chu' : 'ptd', sl.x, sl.z, sl.dir, sl.v, dt);
   }
 }
 
@@ -1388,7 +1389,7 @@ window.__game = {
   W, SIG, sigState, sigInfo, get exitBarrierOpen() { return exitBarrier.open; }, exitMustYield, get inBusyDbg() { return inBusyNow(); }, spawn: (spec) => spawnLaneCar(spec),
   get phase() { return phase; }, S, guard, get lane() { return lane; }, spawnTrain() { if (!train) updateTrain(0); trainT = 0; },
   get train() { return train; },
-  get traffic() { return traffic; }, forceTrain(slot, kind, x) { const sl = TRAIN_SLOTS[slot]; updateTrain(0); if (sl.cur) { sl.cur.visible = false; sl.cur = null; } sl.t = 0; updateTrain(0); sl.cur.visible = false; sl.cur = sl.set[kind]; sl.cur.rotation.y = !sl.cur.userData.dirless && sl.dir < 0 ? Math.PI : 0; sl.cur.visible = true; sl.x = x; sl.v = 0.001; }, get cars() { return cars; }, startLevel, beginPlay, decide, LEVELS, spawnExit: (r) => { const c = spawnExitCar(); if (r) { c.route = r; applyPose(c); } return c; },
+  get traffic() { return traffic; }, forceTrain(slot, kind, x, v = 0.001) { const sl = TRAIN_SLOTS[slot]; updateTrain(0); if (sl.cur) { sl.cur.visible = false; sl.cur = null; } sl.t = 0; updateTrain(0); sl.cur.visible = false; sl.cur = sl.set[kind]; sl.cur.rotation.y = !sl.cur.userData.dirless && sl.dir < 0 ? Math.PI : 0; sl.cur.visible = true; sl.x = x; sl.v = v; }, get cars() { return cars; }, startLevel, beginPlay, decide, LEVELS, spawnExit: (r) => { const c = spawnExitCar(); if (r) { c.route = r; applyPose(c); } return c; },
   sim(sec) { for (let t = 0; t < sec; t += 0.05) update(0.05); },
   park(c) { c.s = c.ts; c.v = 0; applyPose(c); }, teleportGuard(x, z) { guard.x = x; guard.z = z; }, setHold(v) { zoomHeld = v; }, shadeAt, inZone,
 };
