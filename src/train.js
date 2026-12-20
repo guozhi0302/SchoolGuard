@@ -61,46 +61,72 @@ function makeChukuang() {
   const NC = 7, LL = 15.6, LC = 21.0, H = 3.45, b = {}, add = boxer(b);
   const LEN = LL + NC * LC + NC * GAP;
   const xl = LEN / 2 - LL / 2;                       // 機車在 +x 端 (車頭朝 +x)
-  // 機車
-  add('chu', xl, Y0 + 1.95, 0, LL, 3.9, W);
-  add('roof', xl, Y0 + 3.95, 0, LL - 3, 0.3, W * 0.7);
+  const HL = 3.9, SPL = 2.2;                         // 機車高度、橘/米色分界高度 (下半橘色、上半米色)
+  // 機車：下半橘、上半米
+  add('chu', xl, Y0 + SPL / 2, 0, LL, SPL, W);
+  add('cream', xl, Y0 + SPL + (HL - SPL) / 2, 0, LL, HL - SPL, W);
+  add('roof', xl, Y0 + HL + 0.05, 0, LL - 3, 0.3, W * 0.7);
   add('black', xl, 0.28, 0, LL - 3, 0.5, W * 0.7);
   add('black', xl - 3.2, Y0 + 4.35, 0, 1.2, 0.5, 1.6);     // 集電弓座
   for (const sz of [-1, 1]) {
     const z = sz * (HW + 0.012);
-    add('cream', xl, Y0 + 2.05, z, LL, 0.2, 0.03);           // 白色帶
-    add('cream', xl + 2.6, Y0 + 1.55, z, 1.0, 1.1, 0.03);    // V 形帶 (簡化為斜向兩塊)
-    add('cream', xl - 2.6, Y0 + 1.55, z, 1.0, 1.1, 0.03);
-    add('dark', xl, Y0 + 2.9, z, LL - 6, 0.6, 0.03);          // 側面通風/窗
+    add('chu', xl - 1.0, Y0 + 3.0, z, LL - 4.0, 0.07, 0.03);             // 米色段上的橘色細飾線
+    add('chu', xl - 1.0, Y0 + 2.75, z, LL - 4.0, 0.05, 0.03);
+    add('dark', xl + LL / 2 - 1.7, Y0 + 3.0, z, 1.0, 0.85, 0.03);         // 駕駛室側窗
+    add('dark', xl - 2.5, Y0 + 1.2, z, 2.2, 0.9, 0.03);                   // 散熱百葉
+    add('dark', xl + 1.2, Y0 + 1.2, z, 2.2, 0.9, 0.03);
     add('yellow', xl + LL / 2 - 1.1, Y0 + 0.6, z, 2.2, 0.7, 0.03);
     add('black', xl + LL / 2 - 1.1, Y0 + 0.6, z, 0.5, 0.7, 0.035);
   }
-  const fx = xl + LL / 2 + 0.02;                              // 前面
-  add('dark', fx, Y0 + 2.9, 0, 0.06, 1.0, W * 0.82);
+  // 前面：上方兩個小窗 + 大燈、鼻部的米色 V 形線、黃黑斜紋護欄
+  const fx = xl + LL / 2 + 0.02;
+  for (const sz of [-1, 1]) {
+    add('dark', fx, Y0 + 3.05, sz * 0.7, 0.06, 0.6, 1.1);                 // 兩個小窗 (橫長)
+    add('lamp', fx + 0.02, Y0 + 3.72, sz * 0.17, 0.06, 0.16, 0.16);       // 上方雙頭燈
+    add('lamp', fx + 0.02, Y0 + 3.45, sz * 1.25, 0.06, 0.14, 0.14);       // 兩側小燈
+  }
+  {  // V 形線：兩條斜條從鼻部上緣兩側向中央下收
+    const dz = 1.3, dy = 0.8, len = Math.hypot(dz, dy), ph = Math.atan2(dy, dz);
+    for (const sz of [-1, 1]) {
+      const g = new THREE.BoxGeometry(0.05, 0.3, len + 0.1); g.rotateX(-sz * ph);
+      g.translate(fx + 0.015, Y0 + 1.5 + dy / 2 + 0.2, sz * dz / 2); (b.cream ||= []).push(g);
+    }
+  }
   add('yellow', fx + 0.01, Y0 + 0.65, 0, 0.07, 0.85, W);
-  add('black', fx + 0.02, Y0 + 0.65, -0.7, 0.07, 0.85, 0.35);
-  add('black', fx + 0.02, Y0 + 0.65, 0.7, 0.07, 0.85, 0.35);
-  add('lamp', fx + 0.02, Y0 + 1.7, -0.9, 0.06, 0.26, 0.26);
-  add('lamp', fx + 0.02, Y0 + 1.7, 0.9, 0.06, 0.26, 0.26);
-  // 客車
+  for (let k = -3; k <= 3; k++) add('black', fx + 0.02, Y0 + 0.65, k * 0.4, 0.07, 0.85, 0.2);   // 黑色斜紋 (簡化為豎條)
+  // 客車：下半橘、上半米
   for (let i = 0; i < NC; i++) {
-    const cx = xl - LL / 2 - GAP - LC / 2 - i * (LC + GAP);
-    add('chu', cx, Y0 + H / 2, 0, LC, H, W);
+    const cx = xl - LL / 2 - GAP - LC / 2 - i * (LC + GAP), SC = 1.65;
+    add('chu', cx, Y0 + SC / 2, 0, LC, SC, W);
+    add('cream', cx, Y0 + SC + (H - SC) / 2, 0, LC, H - SC, W);
     add('roof', cx, Y0 + H + 0.1, 0, LC - 1.0, 0.22, W * 0.7);
     add('black', cx, 0.28, 0, LC - 5, 0.5, W * 0.7);
     for (const sz of [-1, 1]) {
       const z = sz * (HW + 0.012);
-      add('cream', cx, Y0 + 1.1, z, LC, 0.22, 0.03);
-      for (let w = 0; w < 10; w++) add('dark', cx - LC / 2 + 1.5 + w * 1.85, Y0 + 2.2, z, 1.3, 0.85, 0.03);
+      add('chu', cx, Y0 + 1.75, z, LC, 0.07, 0.03);                        // 米色段下緣的橘色細線
+      for (let w = 0; w < 10; w++) add('dark', cx - LC / 2 + 1.5 + w * 1.85, Y0 + 2.45, z, 1.3, 0.85, 0.03);
     }
   }
-  add('black', -LEN / 2 - 0.02, Y0 + 1.7, 0, 0.06, 3.3, W * 0.95);   // 尾端
+  {  // 尾端：同車身塗裝 (下橘上米) + 貫通門 (細線框、小窗、門把)；兩側各一道黑色風擋
+    const ex = -LEN / 2 - 0.02, SC = 1.65;
+    add('chu', ex, Y0 + SC / 2, 0, 0.06, SC, W);
+    add('cream', ex, Y0 + SC + (H - SC) / 2, 0, 0.06, H - SC, W);
+    const fx = ex - 0.035, dw = 1.15, dh = 2.15, dy0 = Y0 + 0.6 + dh / 2, t = 0.07;
+    add('black', fx, dy0, -dw / 2, 0.03, dh, t); add('black', fx, dy0, dw / 2, 0.03, dh, t);
+    add('black', fx, dy0 + dh / 2, 0, 0.03, t, dw); add('black', fx, dy0 - dh / 2, 0, 0.03, t, dw);
+    add('black', fx, dy0 + 0.5, 0, 0.035, 0.7, 0.5);                       // 門上小窗
+    add('black', fx, dy0 - 0.1, 0.38, 0.035, 0.18, 0.1);                   // 門把
+    for (const sz of [-1, 1]) add('black', fx, Y0 + 1.9, sz * 1.0, 0.03, 2.6, 0.06);   // 風擋邊框
+  }
   const g = mk(b); g.userData.len = LEN; g.userData.dirless = false; return g;
 }
 
-// 尖頭電聯車 (類似 EMU900/EMU3000 系列)：流線尖鼻車頭，藍色車頭＋黃色帶，銀灰車身配黃藍腰帶
+// 尖頭電聯車 (EMU800 系列)：銀灰車身、上緣黃色細線、下緣黃/藍腰帶；車頭為藍色上臉 (橫長擋風玻璃、上排三燈、下排四圓燈)、
+//   黃色弧形飾帶包住臉頰、下方是向前凸出的銀色下巴 (兩側散熱孔、中間接縫)
 function makePointed() {
-  const N = 8, L = 19.8, NOSE = 2.6, LEN = N * L + (N - 1) * GAP + 2 * NOSE, H = 3.2, b = {}, add = boxer(b);
+  const N = 8, L = 19.8, NOSE = 4.2, LEN = N * L + (N - 1) * GAP + 2 * NOSE, H = 3.2, b = {};
+  const put = (k, g) => { (b[k] ||= []).push(g.index ? g.toNonIndexed() : g); };
+  const add = (k, cx, cy, cz, sx, sy, sz) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(cx, cy, cz); put(k, g); };
   const x0 = -LEN / 2 + NOSE;
   for (let i = 0; i < N; i++) {
     const cx = x0 + L / 2 + i * (L + GAP);
@@ -109,27 +135,50 @@ function makePointed() {
     add('dark', cx, 0.28, 0, L - 4, 0.5, W * 0.7);
     for (const sz of [-1, 1]) {
       const z = sz * (HW + 0.012);
-      add('yellow', cx, Y0 + 0.85, z, L, 0.28, 0.03);
-      add('blue', cx, Y0 + 0.55, z, L, 0.28, 0.03);
-      for (let w = 0; w < 5; w++) add('dark', cx - L / 2 + 2.0 + w * 3.7, Y0 + 2.2, z, 2.6, 0.9, 0.03);
+      add('yellow', cx, Y0 + H - 0.28, z, L, 0.13, 0.03);                 // 上緣黃線
+      add('yellow', cx, Y0 + 1.12, z, L, 0.2, 0.03);                      // 下緣黃帶
+      add('blue', cx, Y0 + 0.88, z, L, 0.14, 0.03);                       // 下緣藍帶
+      for (const dxo of [-7.4, -2.5, 2.5, 7.4]) {                         // 四組雙開門：細線框 + 中縫 + 兩片小窗
+        const dx0 = cx + dxo, dy0 = Y0 + 1.75, dw = 1.3, dh = 2.15, t = 0.05;
+        add('dark', dx0 - dw / 2, dy0, z, t, dh, 0.035); add('dark', dx0 + dw / 2, dy0, z, t, dh, 0.035);
+        add('dark', dx0, dy0 + dh / 2, z, dw, t, 0.035); add('dark', dx0, dy0 - dh / 2, z, dw, t, 0.035);
+        add('dark', dx0, dy0, z, t, dh, 0.035);
+        for (const q of [-1, 1]) add('dark', dx0 + q * 0.3, dy0 + 0.55, z, 0.3, 0.65, 0.04);
+      }
+      for (const wxo of [-4.95, 0, 4.95]) add('dark', cx + wxo, Y0 + 2.2, z, 1.9, 0.85, 0.03);   // 門與門之間的窗
     }
   }
-  for (const ex of [-1, 1]) {
-    // 尖鼻：方塊把前端面往中心縮 (上下收窄、左右收窄)
-    const nose = (k, h, yc, taperY, taperZ) => {
-      const g = new THREE.BoxGeometry(NOSE, h, W); g.translate(ex * (LEN / 2 - NOSE / 2), yc, 0);
-      const pos = g.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        if (ex * (pos.getX(i) - ex * (LEN / 2 - NOSE / 2)) > 0) { pos.setZ(i, pos.getZ(i) * taperZ); pos.setY(i, yc + (pos.getY(i) - yc) * taperY + (1 - taperY) * (-h / 2) * 0.0); }
-      }
-      g.computeVertexNormals(); (b[k] ||= []).push(g);
-    };
-    nose('blue', H, Y0 + H / 2, 0.55, 0.45);
-    add('yellow', ex * (LEN / 2 - NOSE * 0.45), Y0 + 1.1, 0, NOSE * 0.4, 0.22, W * 0.8);
-    add('dark', ex * (LEN / 2 - 0.55), Y0 + 2.45, 0, 0.9, 0.8, W * 0.5);
-    add('lamp', ex * (LEN / 2 - 0.05), Y0 + 1.25, -0.4, 0.1, 0.22, 0.22);
-    add('lamp', ex * (LEN / 2 - 0.05), Y0 + 1.25, 0.4, 0.1, 0.22, 0.22);
+  // 車頭：以 +x 端為基準建一份，另一端轉 180° 放置
+  const pieces = [];
+  const hull = (pts) => { const g = new ConvexGeometry(pts.map((q) => new THREE.Vector3(...q))); return g.index ? g.toNonIndexed() : g; };
+  const bz = HW, tY = Y0 + H;
+  const T = [NOSE - 1.7, Y0 + 3.05], M = [NOSE - 0.35, Y0 + 1.35], F = [NOSE, Y0 + 0.9];     // 上臉斜面 T→M，下巴 M→F
+  pieces.push(['silver', hull([[0, Y0 + 0.12, -bz], [0, Y0 + 0.12, bz], [0, tY, -bz], [0, tY, bz],
+    [T[0], T[1], -1.3], [T[0], T[1], 1.3], [M[0], M[1], -1.3], [M[0], M[1], 1.3],
+    [F[0], F[1], -1.0], [F[0], F[1], 1.0], [NOSE - 0.05, Y0 + 0.5, -0.95], [NOSE - 0.05, Y0 + 0.5, 0.95],
+    [NOSE - 0.9, Y0 + 0.12, -0.92], [NOSE - 0.9, Y0 + 0.12, 0.92]])]);
+  // 沿斜面貼板 (p0→p1 為斜面線段；f0~f1 為沿線範圍；zc 為橫向中心；w 為寬；off 為外移量)
+  const slab = (k, p0, p1, w, f0, f1, off, th, zc = 0) => {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy), a0 = Math.atan2(-dx / len, dy / len);
+    const g = new THREE.BoxGeometry(th, len * (f1 - f0), w); g.rotateZ(a0);
+    const m = (f0 + f1) / 2, nx = -dy / len, ny = dx / len;
+    g.translate(p0[0] + dx * m + nx * off, p0[1] + dy * m + ny * off, zc); pieces.push([k, g]);
+  };
+  slab('yellow', T, M, 2.52, 0.10, 1.0, 0.02, 0.04);                      // 黃色弧形飾帶 (臉頰與下緣)
+  slab('blue', T, M, 2.2, 0.0, 0.80, 0.035, 0.04);                       // 藍色上臉
+  slab('dark', T, M, 1.95, 0.20, 0.55, 0.06, 0.04);                       // 橫長擋風玻璃
+  slab('dark', T, M, 0.04, 0.20, 0.55, 0.07, 0.03);                       // 玻璃中柱
+  for (const zc of [-0.85, 0.85]) slab('lamp', T, M, 0.4, 0.03, 0.14, 0.06, 0.04, zc);   // 上排兩個頭燈
+  slab('dark', T, M, 0.7, 0.03, 0.14, 0.06, 0.04, 0);                     // 上排中間：車次顯示
+  for (const zc of [-1.0, -0.52, 0.52, 1.0]) slab('lamp', T, M, 0.3, 0.64, 0.80, 0.06, 0.04, zc);   // 下排四個圓燈
+  slab('dark', T, M, 0.03, 0.0, 1.0, 0.045, 0.03, 0);                     // (保留) 臉部中縫
+  slab('dark', M, F, 0.03, 0.0, 1.0, 0.025, 0.03, 0);                     // 下巴中縫
+  for (const zc of [-0.6, 0.6]) slab('dark', M, F, 0.4, 0.45, 0.62, 0.03, 0.03, zc);     // 下巴兩側散熱孔
+  for (const ex of [-1, 1]) for (const [k, g0] of pieces) {
+    const g = g0.clone(); if (ex < 0) g.rotateY(Math.PI);
+    g.translate(ex * (LEN / 2 - NOSE), 0, 0); put(k, g);
   }
+  for (const k of Object.keys(b)) b[k] = b[k].map((g) => { g.deleteAttribute('uv'); return g; });
   const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
 }
 
