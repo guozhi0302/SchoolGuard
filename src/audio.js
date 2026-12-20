@@ -125,7 +125,7 @@ export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
   const first = !vo.init; vo.init = true;                      // 第一次更新：參數直接設到目標值 (不從預設值「掃」過去，否則會有由低到高的啪聲)
   const ap = (prm, val, tc) => { if (first) { prm.cancelScheduledValues(now); prm.setValueAtTime(val, now); } else prm.setTargetAtTime(val, now, tc); };
-  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.45, now, 0.12);
+  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.315, now, 0.12);
   vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
   const sp = Math.min(1, v / 26);
   if (vo.pan) ap(vo.pan.pan, Math.max(-1, Math.min(1, x / 45)), 0.1);
