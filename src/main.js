@@ -552,6 +552,7 @@ function applyTouchUI() {
   $('zoomCap').innerHTML = touchUI ? '放大檢視：擋風玻璃左側（駕駛側）　·　放開【查看停車證】返回　·　判斷後點【放行】或【拒絕】'
     : '放大檢視：擋風玻璃左側（駕駛側）　·　放開空白鍵返回　·　判斷後按 <kbd>J</kbd> 放行 / <kbd>K</kbd> 拒絕';
 }
+const JOY_TIP = '🕹 <b>虛擬搖桿</b>（左下角）：按住圓圈、往想去的方向拖曳，警衛就會走過去；拖得越遠走得越快，放開就停下。';
 function touchify(html) {   // 把鍵盤說明換成觸控說明
   if (!touchUI || !html) return html;
   return html
@@ -819,7 +820,7 @@ function beginPlay() {
   if (level.free) { W.camera.position.set(CAM7_POS[0], CAM7_POS[1], CAM7_POS[2]); W.camera.lookAt(CAM7_LOOK[0], CAM7_LOOK[1], CAM7_LOOK[2]); }
   else if (level.fixed) { W.camera.position.set(CAM6_POS[0], CAM6_POS[1], CAM6_POS[2]); W.camera.lookAt(CAM6_LOOK[0], CAM6_LOOK[1], CAM6_LOOK[2]); }   // 第六關：鏡頭拉近、對準警衛亭
   else { W.camera.position.copy(W.CAM_BASE); W.camera.lookAt(W.CAM_LOOK); }
-  if (level.tut) setMsg('歡迎來到校門！第一輛車正在駛來…');
+  if (level.tut) setMsg(touchUI ? '歡迎來到校門！<br>' + JOY_TIP : '歡迎來到校門！第一輛車正在駛來…');
 }
 
 function endLevel() {
@@ -1252,12 +1253,15 @@ function updateHud(dt = 0.016) {
   $('btnPass').disabled = !can; $('btnReject').disabled = !can;
   $('btnZoom').disabled = !(phase === 'play' && c && c.ready && inZone(c));
 
+  // 教學：搖桿提示 (虛擬搖桿閃爍，直到玩家第一次拖動它)
+  if (level.tut && Math.hypot(joy.x, joy.z) > 0.3) S.joyUsed = true;
+  $('joy').classList.toggle('hint', !!(level.tut && touchUI && phase === 'play' && !S.joyUsed));
   // 教學訊息
   if (level.tut && phase === 'play') {
     if (S.tutIdx < TUT.length) {
       const sp = TUT[S.tutIdx];
       if (!c) { if (S.tutIdx > 0 && !S.keepMsg) { /* 保留上一則回饋 */ } }
-      else if (!c.ready) setMsg(S.tutIdx === 0 ? '第一輛車正在駛來：車輛從馬路由左往右行駛，在校門口右轉進入，停在停止線前。' : '下一輛車駛近中…');
+      else if (!c.ready) setMsg(S.tutIdx === 0 ? (touchUI ? JOY_TIP + '<br>第一輛車正在駛來，由左往右行駛，在校門口右轉進入、停在停止線前。' : '第一輛車正在駛來：車輛從馬路由左往右行駛，在校門口右轉進入，停在停止線前。') : '下一輛車駛近中…');
       else if (!c.sawZone) setMsg('① 用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>（或方向鍵）移動，走到車輛<b>駕駛側</b>（畫面右邊，車子與車庫入口之間），貼近車身。');
       else if (!c.zoomed) setMsg('② 按住 <kbd>空白鍵</kbd>，放大查看擋風玻璃<b>左側</b>（駕駛側）的停車證。');
       else setMsg('③ ' + sp.decide);
