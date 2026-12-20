@@ -5,7 +5,7 @@ import * as W from './world.js';
 import { drawSticker, CURRENT_YEAR, stickerLabel } from './sticker.js';
 import { sfx, initAudio, toggleMute, trainSound, trainSoundStop } from './audio.js';
 import { shade, shadeAt, updateClouds } from './shade.js';
-import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY } from './path.js';
+import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY, START_SHIFT } from './path.js';
 
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -29,6 +29,7 @@ const FRONT_S6 = sOfZ(FRONT_Z + BOOTH_DZ);
 const TURN_V = 5.0;           // 過彎速度
 const GAP = 1.7;              // 排隊車距
 const DESPAWN_Z = 20;
+const TRAFFIC_X_MIN = -70;   // 交通迷：馬路車流 -X 端出現／消失點 = 鄰宅庭園東緣 (x=-70)
 const GUARD_SPEED = 3.4;
 const BOUNDS = { x0: -7, x1: 5, z0: -6, z1: 6 };
 const BOUNDS_LOOSE_Z0 = -9;   // 第三關起：車輛可能較早停下，警衛可往校門外多走一點
@@ -128,8 +129,8 @@ const LEVELS = [
     desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
   { id: 6, name: '第六關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
-  { id: 7, name: '在座的各位…', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
-    desc: '放鬆一下，沒有任何任務。鏡頭來到<b>四樓高度</b>，俯視校門前的馬路與高架橋：進校門的車輛會<b>自動通過審查</b>、擋桿自動升起，出校門的車輛、馬路上的車流與高架橋上的列車川流不息。靜靜欣賞就好。按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
+  { id: 7, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
+    desc: '沒有任務，放鬆欣賞就好。<br>鏡頭來到<b>高樓層</b>，進校門的車<b>自動通過</b>，<br>馬路上的車流與高架橋上的列車川流不息。<br>按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
 ];
 const BOOTH_GUARD = { x: -0.25 + BOOTH_DX, z: -0.6 + BOOTH_DZ, y: 0.23 };   // 第六關警衛在警衛室裡的位置
 const EXBAR_Z = 1.5 + BOOTH_DZ;                   // 出場側擋桿 z (出場車經過時自動升起)
@@ -276,7 +277,7 @@ function spawnLaneCar(spec) {
     L: o.meta.L, Wd: o.meta.W, H: o.meta.H,
     // route 0: 左→右行駛，校門口右轉；route 1: 右→左行駛，校門口左轉 (教學關固定為右轉)
     route: spec ? (spec.route ?? 0) : Math.floor(Math.random() * ROUTE_COUNT),
-    s: 0, x: 0, z: 0, yaw: 0, v: 7, ts: 0, state: 'queue', ready: false,
+    s: level.free ? 0 : START_SHIFT, x: 0, z: 0, yaw: 0, v: 7, ts: 0, state: 'queue', ready: false,
     // 第三關起：車輛不再沿固定車道，橫向偏左/右，停車位置也隨機 (stopD<0 = 較早停、靠近校門外)
     off: !spec && level.laneOff !== undefined ? level.laneOff : (level.loose && !spec ? rand(-1.05, 1.05) : 0),
     stopD: level.loose && !spec ? rand(-8, 2) : 0,
@@ -337,11 +338,12 @@ function updateTraffic(dt) {
     const laneSel = busy ? pick([[LANE_Z[0], 1], [LANE_Z[1], 1], [LANE_Z[2], -1], [LANE_Z[3], -1]]) : pick([[LANE_Z[3], -1]]);   // 一般關卡只走遠側外線道 (內線道是進校門左轉/出校門左轉的車道)
     const dir = laneSel[1];
     // 出生點前方要有足夠空位，避免與同車道上的車重疊
-    if (traffic.some((q) => q.root.position.z === laneSel[0] && Math.abs(q.root.position.x + dir * 75) < 14)) { trafficTimer = 0.4; return; }
+    if (traffic.some((q) => q.root.position.z === laneSel[0] && Math.abs(q.root.position.x - (dir > 0 ? TRAFFIC_X_MIN : 75)) < 14)) { trafficTimer = 0.4; return; }
+    if (cars.some((q) => q.state === 'queue' && q.s < 8 && Math.abs(q.z - laneSel[0]) < 3.2 && Math.abs(q.x - (dir > 0 ? TRAFFIC_X_MIN : 75)) < 14)) { trafficTimer = 0.4; return; }   // 剛出生的進場車還在出生點附近：背景車流先不出生
     const o = makeCarObject(wpick(CAR_TYPES), pick(CAR_COLORS), 'none');
     o.root.traverse((m) => { if (m.isMesh) m.castShadow = false; });
     const lz = laneSel[0];
-    o.root.position.set(-dir * 75, 0, lz);
+    o.root.position.set(dir > 0 ? TRAFFIC_X_MIN : 75, 0, lz);
     o.root.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
     W.scene.add(o.root);
     const v0 = rand(9, 14);
@@ -361,6 +363,7 @@ function updateTraffic(dt) {
       if (Math.abs(q.z - tz) > (aligned ? 2.1 : 6.0)) continue;
       const ahead = (q.x - tx) * t.dir;
       if (ahead < (aligned ? -2.5 : -6) || ahead > 32) continue;
+      if (!aligned && ahead - t.meta.L / 2 < -(Math.abs(Math.sin(q.yaw)) * q.L / 2 + Math.abs(Math.cos(q.yaw)) * q.Wd / 2 + 0.8)) continue;   // 直行車的車頭已經越過轉彎車的車身 (沿馬路方向)：不必再讓
       const gap = ahead - (t.meta.L / 2 + (aligned ? 2.4 : 3.2));
       if (aligned) { if (gap < 10) vt = Math.min(vt, gap < 1.5 ? 0 : t.v * clamp((gap - 1.5) / 7, 0.1, 1)); }
       else if (gap < 24) { vt = Math.min(vt, gap < 7 ? 0 : t.v * clamp((gap - 7) / 15, 0, 1)); yielded = true; }
@@ -394,7 +397,7 @@ function updateTraffic(dt) {
     t.vc += clamp(vt - t.vc, -14 * dt, 5 * dt);
     t.root.position.x += t.dir * t.vc * dt;
     t.wheels.forEach((w) => { w.rotation.x += t.vc * dt / t.meta.wr; });
-    if (t.root.position.x > 80 || t.root.position.x < -83) { disposeCarObject(t); traffic.splice(i, 1); }
+    if (t.root.position.x > 80 || t.root.position.x < (busy ? TRAFFIC_X_MIN : -83)) { disposeCarObject(t); traffic.splice(i, 1); }
   }
 }
 
@@ -856,7 +859,7 @@ function endLevel() {
     <div class="row">${hasNext ? '<button class="btn go" id="bNext">下一關 <kbd>Enter</kbd></button>' : ''}
     <button class="btn" id="bAgain">再玩一次</button><button class="btn alt" id="bMenu">主選單</button></div></div>`);
   if (hasNext) $('bNext').onclick = () => { sfx.click(); startLevel(level.id + 1); };
-  if (level.id === 6) showScreenExtra('🎉 計分關卡全部完成！下一關「在座的各位…」是沒有任何任務的休閒模式。');
+  if (level.id === 6) showScreenExtra('🎉 計分關卡全部完成！下一關「川流不息」是沒有任何任務的休閒模式。');
   else if (!hasNext) showScreenExtra('🎉 全部關卡完成！感謝你守護校門的辛勞。');
   $('bAgain').onclick = () => { sfx.click(); startLevel(level.id); };
   $('bMenu').onclick = () => { sfx.click(); toMenu(); };
@@ -1141,7 +1144,7 @@ function updateSpawn(dt) {
   }
   S.spawnTimer -= dt;
   if (S.spawnTimer <= 0 && lane.length < 4) {
-    if (level.free && traffic.some((q) => { const w = 7.5; return (Math.abs(q.root.position.x + 42) < w && Math.abs(q.root.position.z + 24.75) < 3.6) || (Math.abs(q.root.position.x - 42) < w && Math.abs(q.root.position.z + 30.25) < 3.6); })) { S.spawnTimer = 0.4; return; }   // 出生點附近有背景車流：等一下再進場
+    if (level.free && traffic.some((q) => { const w = 7.5; return (Math.abs(q.root.position.x + 70) < w * 1.6 && Math.abs(q.root.position.z + 24.75) < 3.6) || (Math.abs(q.root.position.x - 70) < w * 1.6 && Math.abs(q.root.position.z + 30.25) < 3.6); })) { S.spawnTimer = 0.4; return; }   // 出生點附近有背景車流：等一下再進場
     spawnLaneCar();
     S.spawnTimer = rand(level.spawn[0], level.spawn[1]);
   }

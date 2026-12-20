@@ -16,7 +16,8 @@ export const R_TURN = [Math.abs(STREET_Z[0] - TURN_END_Z), Math.abs(STREET_Z[1] 
 export const AX_IN_LEFT = 9.5;      // 進校門左轉：從 x=9.5 開始轉 (右斑馬線 x=10~13 之內不轉)
 export const AX_IN_RIGHT = 11.2;    // 進校門右轉：車輛中心一過斑馬線路口側邊緣 (x=-11.1) 就開始轉
 export const AX_OUT_LEFT = 13;      // 出校門左轉：轉到 x=EXIT_X-13≈-9.9 結束 (不壓到左斑馬線 x=-14.1~-11.1)
-export const START_X = 42;          // 出生點 |x| (畫面外)
+export const START_X = 70;          // 出生點 |x|：交通迷的高處鏡頭看得到 x=±42，所以放到 70 (鄰宅庭園東緣)；其他關卡從 s=START_SHIFT 起算，等同原本 x=±42
+export const START_SHIFT = START_X - 42;
 
 
 /** 曲率連續的右轉曲線：自 (0,0) 朝 +x 出發，轉到朝 +z，終點 (dx, dz)；偏轉角 ψ(u)=π/2·S(u^p)，S 為 smoothstep，
@@ -122,7 +123,7 @@ function buildExits() {
       else add(EXIT_X - AX_OUT_LEFT + AX_OUT_LEFT * Math.cos(a), GATE_Z - R * Math.sin(a), Math.atan2(-AX_OUT_LEFT * Math.sin(a), -R * Math.cos(a)));
     }
     const sArcEnd = acc, last = pts[pts.length - 1];
-    for (let d = 0.5; d <= (variant === 1 ? 43 : 40); d += 0.5) add(last.x + Math.sin(last.yaw) * d, last.z + Math.cos(last.yaw) * d, last.yaw);   // 往 -x 的消失點再外移 3 m
+    for (let d = 0.5; d <= (variant === 1 ? 63.5 : 81); d += 0.5) add(last.x + Math.sin(last.yaw) * d, last.z + Math.cos(last.yaw) * d, last.yaw);   // 往 -x 的消失點再外移 3 m
     outs.push({ pts, sGate, sArcEnd, end: acc });
   }
   return outs;
@@ -133,8 +134,8 @@ export const EXIT_ROUTES = [2, 3];
 // ---- 誠愛樓一樓車道入口 (交通迷)：雙向，進入靠右 (+z 側車道 z=Z_ENT)、出來靠左 (-z 側車道 z=Z_EXT)
 //   路線 6/7：進場路線 0/1 經過警衛亭後，在 z≈Z_DIV 向左轉，橫越出校車道，駛入入口 (x=6 的牆面，車輛在牆後消失)
 //   路線 4/5：從入口駛出 (出校路線 2/3 的變體)，右轉併入出校車道，再從警衛亭離開校園；s 與路線 2/3 在校門口對齊
-export const Z_DIV = -2.6, Z_ENT = 1.7, Z_EXT = -2.8, X_WALL = 6.0, BLD_IN_OFF = -2.6;
-const R_X = 3.0, Z_MERGE = -5.8;
+export const Z_DIV = -3.3, Z_ENT = 1.0, Z_EXT = -2.0, X_WALL = 6.0, BLD_IN_OFF = -2.6;   // 車道出入口整體往北 (+z) 移 1.6 m (2 格地磚)
+const R_X = 3.0, Z_MERGE = -5.0;
 const unwrapAdd = (pts, st, x, z, yaw) => {
   if (st.yawPrev !== null) { while (yaw - st.yawPrev > Math.PI) yaw -= 2 * Math.PI; while (yaw - st.yawPrev < -Math.PI) yaw += 2 * Math.PI; }
   st.yawPrev = yaw;

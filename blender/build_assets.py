@@ -367,7 +367,7 @@ def build_scene():
         'Fence': ('#dcc27c', 0.6), 'Concrete': ('#8d9096', 0.9), 'Concrete2': ('#a9acb0', 0.9),
         'Tower': ('#727b88', 0.7), 'TowerDark': ('#4d5663', 0.5), 'Steel': ('#7e838b', 0.5, 0.6),
         'Cream': ('#e9e2c9', 0.7), 'Pole': ('#4c5a50', 0.6), 'RedLamp': ('#ff2a2a', 0.3),
-        'TowerBand': ('#a9acb0', 0.9), 'Brick': ('#9c5b3f', 0.85), 'RoofRed': ('#c4572f', 0.7), 'Cream2': ('#e3d3a8', 0.8), 'Tan2': ('#c8a76a', 0.8), 'PinkWall': ('#b99a8e', 0.8), 'WinGreen': ('#2f7a5c', 0.3), 'TowerWarm': ('#9a8f84', 0.75), 'TowerBlue': ('#7d8ea0', 0.7), 'TowerFar': ('#8e9aa8', 0.8), 'FenceWhite': ('#e6e6e2', 0.8), 'Lawn': ('#5d8a3a', 0.95), 'SignBoard': ('#101114', 0.6),
+        'GlassLight': ('#a8bcc8', 0.12, 0.2), 'TowerBand': ('#a9acb0', 0.9), 'Brick': ('#9c5b3f', 0.85), 'RoofRed': ('#c4572f', 0.7), 'Cream2': ('#e3d3a8', 0.8), 'Tan2': ('#c8a76a', 0.8), 'PinkWall': ('#b99a8e', 0.8), 'WinGreen': ('#2f7a5c', 0.3), 'TowerWarm': ('#9a8f84', 0.75), 'TowerBlue': ('#7d8ea0', 0.7), 'TowerFar': ('#8e9aa8', 0.8), 'FenceWhite': ('#e6e6e2', 0.8), 'Lawn': ('#5d8a3a', 0.95), 'SignBoard': ('#101114', 0.6),
     }.items()}
     M['RedLamp'] = new_mat('RedLamp', '#ff2a2a', 0.3, emit='#ff2020', es=2.5)
 
@@ -499,12 +499,14 @@ def build_scene():
         sx = -32.0 - i * 2.7
         sz = -2.0 + 2.6 * math.sin(i * 0.55) + (0.0 if i < 4 else 0.7 * (i - 4) * 0.25)
         e.box((sx, 0.05, sz), (1.3, 0.05, 0.9), M['Stone'], rot=(0, 0, rnd.uniform(-0.3, 0.3)))
+    for (sx, sz) in [(-33.2, -1.5), (-34.6, -2.5), (-35.5, -3.9), (-35.9, -5.4)]:   # 步道延伸到水池東側池邊
+        e.box((sx, 0.05, sz), (1.2, 0.05, 0.9), M['Stone'], rot=(0, 0, rnd.uniform(-0.3, 0.3)))
     e.box((-50, 0.045, -4.6), (6.0, 0.04, 2.4), M['Concrete2'])
     # 小池塘 + 池邊石
-    e.cyl((-45, 0.05, 3.0), 2.6, 0.06, M['GlassTeal'], 'y', 24)
+    e.cyl((-32, 0.05, -6.0), 2.6, 0.06, M['GlassTeal'], 'y', 24)
     for k in range(10):
         a = k * math.tau / 10
-        e.sphere((-45 + 2.75 * math.cos(a), 0.14, 3.0 + 2.75 * math.sin(a)), (0.45, 0.22, 0.38), M['Concrete'])
+        e.sphere((-32 + 2.75 * math.cos(a), 0.14, -6.0 + 2.75 * math.sin(a)), (0.45, 0.22, 0.38), M['Concrete'])
     # 涼亭 (四柱 + 屋頂) 與長椅
     for dx in (-1.6, 1.6):
         for dz in (-1.3, 1.3):
@@ -515,13 +517,10 @@ def build_scene():
     e.box((-61, 0.55, -1.2), (2.0, 0.08, 0.5), M['Trunk'])
     e.box((-61, 0.28, -1.2), (1.8, 0.5, 0.4), M['Concrete'])
     # 花圃灌木 (沿圍牆內側) 與庭園燈
-    for i in range(0, 22):
-        bx = -22.6 - i * 1.95
-        e.blob((bx, 0.45, -7.9), rnd.uniform(0.5, 0.75), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
-        if i % 3 == 0:
-            e.blob((bx + 0.5, 0.78, -7.6), 0.2, M['Yellow'], rnd)
     for i in range(0, 25):                                                # 新南緣內側灌木
         e.blob((-21.5 - i * 1.95, 0.45, -12.3), rnd.uniform(0.5, 0.75), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
+        if i % 3 == 0:
+            e.blob((-21.5 - i * 1.95 + 0.5, 0.78, -12.0), 0.2, M['Yellow'], rnd)
     for i in range(0, 4):
         e.blob((-68.9, 0.5, -8.5 - i * 1.3), rnd.uniform(0.5, 0.7), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
     for i in range(0, 12):
@@ -538,13 +537,13 @@ def build_scene():
     for yb in (3.9, 4.45):
         e.box((5.95, yb, zc), (0.12, 0.14, zl), M['RoseBand'])
     # 汽車入口
-    e.box((5.96, 1.9, -0.6), (0.08, 3.8, 9.0), M['Black'])   # 雙向車道入口：往攝影機方向 (+z) 加寬 1.6 m (2 格地磚)
-    e.box((5.2, 4.0, -0.6), (1.8, 0.26, 10.2), M['Steel'])
-    e.box((5.88, 3.78, -0.6), (0.1, 0.12, 9.0), M['Yellow'])
+    e.box((5.96, 1.9, 1.0), (0.08, 3.8, 9.0), M['Black'])   # 雙向車道入口：往攝影機方向 (+z) 加寬 1.6 m (2 格地磚)
+    e.box((5.2, 4.0, 1.0), (1.8, 0.26, 10.2), M['Steel'])
+    e.box((5.88, 3.78, 1.0), (0.1, 0.12, 9.0), M['Yellow'])
     for k in range(-17, 17):
         if k % 2 == 0:
-            e.box((5.88, 3.78, -0.6 + k * 0.26), (0.11, 0.13, 0.13), M['Black'])
-    for z in (-5.2, -0.6, 4.2):   # 兩端與中央分隔柱：進入 (靠右、+z 側) / 出來 (靠左、-z 側)
+            e.box((5.88, 3.78, 1.0 + k * 0.26), (0.11, 0.13, 0.13), M['Black'])
+    for z in (-0.5, 2.5):   # 出入口三等分 (z -3.5~5.5)：兩根分隔柱在 1/3、2/3 處；最南 1/3 = 出口車道 (z=-2.0)、中間 1/3 = 入口車道 (z=1.0)、最北 1/3 不通行
         e.cyl((5.0, 1.6, z), 0.11, 3.2, M['Steel'], 'y', 10)
         for k in range(0, 5):
             e.cyl((5.0, 0.35 + k * 0.62, z), 0.115, 0.3, M['Yellow'] if k % 2 == 0 else M['Black'], 'y', 10)
@@ -625,14 +624,14 @@ def build_scene():
     # 低矮建築 (參考照片紅框)：玻璃面朝東 (-X) 面向花園；東牆 x=14.3 距花圃大樓東緣 (x=4.3) 10 m；南緣距整棟樓南緣 (z=zs) 4 m → z -9~10
     LX0, LX1, LZ0, LZ1, LH = 14.3, 18.0, zs + 4.0, zs + 4.0 + 19.0, 4.2
     LCZ = (LZ0 + LZ1) / 2
-    e.box(((LX0 + LX1) / 2, GY + LH / 2, LCZ), (LX1 - LX0, LH, LZ1 - LZ0), M['WallCream'])
+    e.box(((LX0 + LX1) / 2, GY + LH / 2, LCZ), (LX1 - LX0, LH, LZ1 - LZ0), M['Concrete2'])
     e.box((LX0 - 0.03, GY + 3.45, LCZ), (0.08, 1.5, LZ1 - LZ0), M['Concrete'])                                  # 上段灰色面板
-    e.box((LX0 - 0.03, GY + 1.1, LCZ + 0.6), (0.08, 2.0, LZ1 - LZ0 - 2.4), M['GlassTeal'])                       # 下段大面玻璃
-    e.box((LX0 - 0.03, GY + 1.1, LZ0 + 0.5), (0.08, 2.0, 0.9), M['Black'])                                      # 入口暗部
+    e.box((LX0 - 0.03, GY + 1.1, LCZ + 0.6), (0.08, 2.0, LZ1 - LZ0 - 2.4), M['GlassLight'])                       # 下段大面玻璃
+    e.box((LX0 - 0.03, GY + 1.1, LZ0 + 0.5), (0.08, 2.0, 0.9), M['Concrete'])                                      # 入口暗部
     for q in range(0, 8):
         e.box((LX0 - 0.05, GY + 1.1, LZ0 + 2.0 + q * 2.25), (0.06, 2.0, 0.06), M['Steel'])                       # 玻璃分格
-    e.box((LX0 - 0.5, GY + 2.2, LCZ), (1.0, 0.12, LZ1 - LZ0), M['Slate'])                                       # 中段出挑小雨遮
-    e.box(((LX0 + LX1) / 2, GY + LH + 0.06, LCZ), (LX1 - LX0 + 0.2, 0.12, LZ1 - LZ0 + 0.2), M['Slate'])         # 屋頂收邊
+    e.box((LX0 - 0.5, GY + 2.2, LCZ), (1.0, 0.12, LZ1 - LZ0), M['Concrete2'])                                       # 中段出挑小雨遮
+    e.box(((LX0 + LX1) / 2, GY + LH + 0.06, LCZ), (LX1 - LX0 + 0.2, 0.12, LZ1 - LZ0 + 0.2), M['Concrete2'])         # 屋頂收邊
     # 邊緣欄杆 (道路側 z=zs、東緣 x=GX0、西緣 x=GX1)：細立柱 + 上下橫桿
     for ax, (x0, z0, x1, z1) in enumerate([(GX0 + 0.2, zs + 0.2, GX1 - 0.1, zs + 0.2), (GX0 + 0.2, zs + 0.2, GX0 + 0.2, GZ1), (GX1 - 0.1, zs + 0.2, GX1 - 0.1, GZ1)]):
         n = int(max(abs(x1 - x0), abs(z1 - z0)) / 0.55)
@@ -841,7 +840,7 @@ def build_scene():
 
     # ---- 招牌 (JS 貼文字 "汽車入口")
     sg = MB()
-    sg.quad([(5.9, 3.12, -5.2), (5.9, 3.12, 4.0), (5.9, 3.72, 4.0), (5.9, 3.72, -5.2)], M['SignBoard'],
+    sg.quad([(5.9, 3.12, -3.6), (5.9, 3.12, 5.6), (5.9, 3.72, 5.6), (5.9, 3.72, -3.6)], M['SignBoard'],
             [(0, 0), (1, 0), (1, 1), (0, 1)], (-1, 0, 0))
     sg.build('sign_garage', recalc=False)
 
@@ -849,7 +848,7 @@ def build_scene():
     tr = MB()
     for (tx, tz, hgt, sc) in [(-12.5, -4.5, 8.5, 1.0), (-17.5, -2.5, 9.5, 1.1), (-9.8, -12.5, 7.0, 0.9), (-22, -6, 9, 1.1),
                               (26, -21.5, 5.0, 0.8), (-24, -21.5, 5.5, 0.8),
-                              (-33, -5.5, 5.2, 0.8), (-55, 4.5, 5.8, 0.9), (-67, -5.5, 6.2, 0.9), (-47, 5.6, 4.6, 0.7)]:
+                              (-26.5, -7.0, 5.2, 0.8), (-37.8, -9.5, 5.0, 0.8), (-27.5, -1.5, 4.8, 0.75), (-55, 4.5, 5.8, 0.9), (-67, -5.5, 6.2, 0.9), (-47, 5.6, 4.6, 0.7)]:
         tr.cyl((tx, hgt * 0.3, tz), 0.34 * sc, hgt * 0.6, M['Trunk'], 'y', 8, 0.18 * sc)
         for _ in range(9):
             ang = rnd.uniform(0, math.tau)
