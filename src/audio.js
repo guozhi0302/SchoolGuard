@@ -92,17 +92,21 @@ function horn(v) {
 }
 /** 每幀呼叫：slot = 軌道編號、kind = 'emu' | 'chu' | 'ptd'、x/z = 列車位置、dir = 行進方向 (±1)、v = 速度 (m/s)。
  *  停止呼叫 (列車駛離或遊戲暫停) 時聲音會在約 0.3 秒內淡出。 */
-export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167) {
+export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   if (!ctx || muted || ctx.state !== 'running') return;
   let vo = voices[slot];
   if (vo && vo.kind !== kind) { killVoice(vo); vo = voices[slot] = null; }
   if (!vo) vo = voices[slot] = makeVoice(kind);
   const now = ctx.currentTime, P = vo.P;
-  const d = Math.hypot(x, z - 3);                          // 與警衛 (原點附近) 的距離
-  const amp = 2.6 / (1 + (d / 28) * (d / 28));               // 越近越大聲，遠處漸弱
+  const dx = Math.max(0, Math.abs(x) - (len || 0) / 2);       // 與列車「最近一端」的水平距離 (車頭還沒到就開始聽得到)
+  const d = Math.hypot(dx, z - 3);                            // 與警衛 (原點附近) 的距離
+  const near = 2.6 / (1 + (d / 28) * (d / 28));               // 越近越大聲，遠處漸弱
+  const fadeIn = Math.pow(Math.min(1, Math.max(0, (118 - d) / 58)), 3);   // 列車剛出現時 (d≈105~118) 幾乎無聲，駛近過程中音量漸漸變大
+  if (vo.born === undefined) vo.born = now;
+  const amp = near * fadeIn * Math.min(1, (now - vo.born) / 1.2);   // 另外保險：新聲音節點前 1.2 秒也從 0 慢慢升起，避免啟動時的爆音
   const vr = dir * v * (x / Math.max(d, 1)) * -1;            // 朝警衛接近時為正 → 都卜勒：接近音調偏高、遠離偏低
   const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
-  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.45, now, 0.08);
+  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.45, now, 0.12);
   vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
   if (vo.pan) vo.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x / 45)), now, 0.1);
   const sp = Math.min(1, v / 26);

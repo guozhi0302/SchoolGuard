@@ -1284,7 +1284,7 @@ function updateTrain(dt) {
     sl.x += sl.dir * sl.v * dt;
     if (Math.abs(sl.x) > 105 + sl.cur.userData.len / 2 + 2 && Math.sign(sl.x) === sl.dir) { sl.cur.visible = false; sl.cur = null; sl.t = 12 + Math.random() * 25; trainSoundStop(si); continue; }
     sl.cur.position.set(sl.x, 7.0, sl.z);   // 軌面 y=7.0
-    if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.emu ? 'emu' : sl.cur === sl.set.chu ? 'chu' : 'ptd', sl.x, sl.z, sl.dir, sl.v, dt);
+    if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.emu ? 'emu' : sl.cur === sl.set.chu ? 'chu' : 'ptd', sl.x, sl.z, sl.dir, sl.v, dt, sl.cur.userData.len);
   }
 }
 
