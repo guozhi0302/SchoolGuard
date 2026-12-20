@@ -1270,13 +1270,13 @@ function updateHud(dt = 0.016) {
 const TRAIN_SLOTS = [{ dir: 1, z: -51.8 }, { dir: -1, z: -47.8 }].map((q, i) => ({ ...q, set: null, cur: null, t: 4 + i * 7 + Math.random() * 10, x: 0, v: 24 }));
 function updateTrain(dt) {
   for (const [si, sl] of TRAIN_SLOTS.entries()) {
-    if (!sl.set) { sl.set = makeTrains(); W.scene.add(sl.set.emu, sl.set.chu, sl.set.ptd); }
+    if (!sl.set) { sl.set = makeTrains(); W.scene.add(sl.set.emu, sl.set.chu, sl.set.ptn, sl.set.pyu); }
     if (!sl.cur) {
       sl.t -= dt;
       if (sl.t > 0) continue;
-      const q = Math.random();
-      sl.cur = q < 0.4 ? sl.set.emu : q < 0.75 ? sl.set.ptd : sl.set.chu;
-      sl.v = (sl.cur === sl.set.chu ? 19 : 24) + Math.random() * 7;
+      const q = Math.random();   // 電聯車 (兩種) 最常見、莒光號次之、普悠瑪最少見
+      sl.cur = q < 0.35 ? sl.set.emu : q < 0.70 ? sl.set.ptn : q < 0.90 ? sl.set.chu : sl.set.pyu;
+      sl.v = (sl.cur === sl.set.chu ? 19 : sl.cur === sl.set.pyu ? 26 : 24) + Math.random() * 7;
       sl.x = -sl.dir * (105 + sl.cur.userData.len / 2);
       sl.cur.rotation.y = !sl.cur.userData.dirless && sl.dir < 0 ? Math.PI : 0;   // 莒光號機車在前
       sl.cur.visible = true;
@@ -1284,7 +1284,8 @@ function updateTrain(dt) {
     sl.x += sl.dir * sl.v * dt;
     if (Math.abs(sl.x) > 105 + sl.cur.userData.len / 2 + 2 && Math.sign(sl.x) === sl.dir) { sl.cur.visible = false; sl.cur = null; sl.t = 12 + Math.random() * 25; trainSoundStop(si); continue; }
     sl.cur.position.set(sl.x, 7.0, sl.z);   // 軌面 y=7.0
-    if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.emu ? 'emu' : sl.cur === sl.set.chu ? 'chu' : 'ptd', sl.x, sl.z, sl.dir, sl.v, dt, sl.cur.userData.len);
+    if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.chu ? 'chu' : sl.cur === sl.set.pyu ? 'pyu' : 'emu',   // 兩種一般電聯車共用電聯車音效；普悠瑪用自己的音效
+       sl.x, sl.z, sl.dir, sl.v, dt, sl.cur.userData.len);
   }
 }
 

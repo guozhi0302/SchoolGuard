@@ -40,13 +40,13 @@ export const sfx = {
 
 // ---------------------------------------------------------------- 列車音效 (純合成、隨距離與左右位置變化)
 //   三種列車各有不同聲音：emu 電聯車 (電力變頻高音嗡鳴 + 輕快雙音喇叭)、chu 莒光號 (機車牽引：低沉震動 + 厚重接縫聲 + 低音氣笛)、
-//   ptd 普悠瑪 (傾斜式電聯車：更輕更尖的風切聲 + 明亮短促雙響笛)。
+//   pyu 普悠瑪 (傾斜式電聯車：更輕更尖的風切聲 + 明亮短促雙響笛)。
 const TRAIN = {
   emu: { rumbleF: 260, rumbleG: 0.55, whooshF: 1500, whooshG: 0.30, whineBase: 300, whineK: 12, whineWave: 'sine', whineG: 0.07, hum: 0, clackSp: 19.5, clackF: 340, clackG: 1.9, clackT: 110,
     horn: [[520, 0.28, 0], [415, 0.55, 0.3]], hornWave: 'square', hornG: 0.05 },
   chu: { rumbleF: 150, rumbleG: 0.95, whooshF: 900, whooshG: 0.22, whineBase: 0, whineK: 0, whineWave: 'sine', whineG: 0, hum: 58, clackSp: 21.5, clackF: 190, clackG: 2.8, clackT: 80,
     horn: [[233, 1.3, 0], [311, 1.3, 0]], hornWave: 'sawtooth', hornG: 0.045 },
-  ptd: { rumbleF: 220, rumbleG: 0.4, whooshF: 2300, whooshG: 0.38, whineBase: 520, whineK: 16, whineWave: 'triangle', whineG: 0.06, hum: 0, clackSp: 20, clackF: 420, clackG: 1.4, clackT: 130,
+  pyu: { rumbleF: 220, rumbleG: 0.4, whooshF: 2300, whooshG: 0.38, whineBase: 520, whineK: 16, whineWave: 'triangle', whineG: 0.06, hum: 0, clackSp: 20, clackF: 420, clackG: 1.4, clackT: 130,
     horn: [[660, 0.18, 0], [880, 0.18, 0.26], [660, 0.18, 0.62], [880, 0.35, 0.88]], hornWave: 'square', hornG: 0.04 },
 };
 let noiseBuf = null;
@@ -107,7 +107,7 @@ function horn(v) {
     o.connect(fl).connect(g).connect(v.master); o.start(a); o.stop(a + dur + 0.05);
   }
 }
-/** 每幀呼叫：slot = 軌道編號、kind = 'emu' | 'chu' | 'ptd'、x/z = 列車位置、dir = 行進方向 (±1)、v = 速度 (m/s)。
+/** 每幀呼叫：slot = 軌道編號、kind = 'emu' | 'chu' | 'pyu'、x/z = 列車位置、dir = 行進方向 (±1)、v = 速度 (m/s)。
  *  停止呼叫 (列車駛離或遊戲暫停) 時聲音會在約 0.3 秒內淡出。 */
 export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   if (!ctx || muted || ctx.state !== 'running') return;

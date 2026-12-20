@@ -1,12 +1,14 @@
 // 高架橋上偶爾駛過的列車 (純背景裝飾，無碰撞、不影響遊戲)。
 //   電聯車：8 輛一組，造型參考台鐵 EMC700 (銀灰車身、藍/橘腰帶，兩端車頭)。
+//   普悠瑪 (TEMU1000 傾斜式電聯車)：白色車身、紅色流線車鼻與紅色飾帶。
 //   莒光號：E200 電力機車 (橘色、白色 V 形帶、黃黑斜紋) 牽引 7 輛橘色客車。
 // 以材質合併成少數幾個 mesh，所以繪製成本很低。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 
 const COLS = { silver: '#c3c8cd', blue: '#1b3fae', orange: '#f0902a', white: '#eef0f2', dark: '#1a222b', roof: '#8c9196', lamp: '#fff4c8',
-  chu: '#e2692a', cream: '#f2e3c4', yellow: '#f2c21b', black: '#15181c' };
+  chu: '#e2692a', cream: '#f2e3c4', yellow: '#f2c21b', black: '#15181c', pwhite: '#f3f4f6', pred: '#d1202a' };
 const GAP = 0.45, Y0 = 0.45, W = 2.95, HW = W / 2;
 
 function mk(buckets) {
@@ -131,4 +133,56 @@ function makePointed() {
   const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
 }
 
-export function makeTrains() { return { emu: makeEmu(), chu: makeChukuang(), ptd: makePointed() }; }
+// 普悠瑪 (TEMU1000 傾斜式電聯車)：白色車身、紅色腰帶與書法飾紋；紅色流線車鼻 (凸包做出向前下傾的擋風玻璃與下巴)
+function makePuyuma() {
+  const N = 8, L = 20.0, NOSE = 5.2, LEN = N * L + (N - 1) * GAP + 2 * NOSE, H = 3.25, b = {};
+  const put = (k, g) => { (b[k] ||= []).push(g.index ? g.toNonIndexed() : g); };
+  const add = (k, cx, cy, cz, sx, sy, sz, rz = 0) => { const g = new THREE.BoxGeometry(sx, sy, sz); if (rz) g.rotateZ(rz); g.translate(cx, cy, cz); put(k, g); };
+  const x0 = -LEN / 2 + NOSE;
+  for (let i = 0; i < N; i++) {
+    const cx = x0 + L / 2 + i * (L + GAP);
+    add('pwhite', cx, Y0 + H / 2, 0, L, H, W);
+    add('roof', cx, Y0 + H + 0.1, 0, L - 1.4, 0.22, W * 0.62);
+    add('dark', cx, 0.28, 0, L - 4, 0.5, W * 0.7);
+    for (const sz of [-1, 1]) {
+      const z = sz * (HW + 0.012);
+      add('pred', cx, Y0 + 0.62, z, L, 0.34, 0.03);                       // 下緣紅帶
+      for (let w = 0; w < 6; w++) add('dark', cx - L / 2 + 2.2 + w * 2.6, Y0 + 2.15, z, 1.9, 0.95, 0.03);   // 窗
+      add('pred', cx - L / 2 + 5.2, Y0 + 1.25, z, 5.0, 0.32, 0.035, 0.32);  // 書法飾紋 (兩道斜向紅帶)
+      add('pred', cx - L / 2 + 9.0, Y0 + 1.1, z, 3.2, 0.22, 0.035, -0.35);
+      { const dx0 = cx + L / 2 - 1.4, dy0 = Y0 + 1.65, dw = 1.1, dh = 2.0, t = 0.05;   // 車門：細線框 + 小窗
+        add('dark', dx0 - dw / 2, dy0, z, t, dh, 0.035); add('dark', dx0 + dw / 2, dy0, z, t, dh, 0.035);
+        add('dark', dx0, dy0 + dh / 2, z, dw, t, 0.035); add('dark', dx0, dy0 - dh / 2, z, dw, t, 0.035);
+        add('dark', dx0, dy0 + 0.1, z, 0.55, 0.65, 0.036); }
+    }
+  }
+  // 車鼻：以 +x 端為基準建一份，另一端轉 180° 放置
+  const nosePieces = [];
+  const hull = (pts) => { const g = new ConvexGeometry(pts.map((q) => new THREE.Vector3(...q))); return g.index ? g.toNonIndexed() : g; };
+  const bz = HW, tY = Y0 + H;
+  nosePieces.push(['pwhite', hull([[0, Y0 + 0.12, -bz], [0, Y0 + 0.12, bz], [0, tY, -bz], [0, tY, bz],
+    [NOSE - 1.9, Y0 + 2.78, -0.95], [NOSE - 1.9, Y0 + 2.78, 0.95], [NOSE - 0.45, Y0 + 1.45, -0.9], [NOSE - 0.45, Y0 + 1.45, 0.9],
+    [NOSE, Y0 + 0.62, -0.72], [NOSE, Y0 + 0.62, 0.72], [NOSE - 0.9, Y0 + 0.15, -0.9], [NOSE - 0.9, Y0 + 0.15, 0.9]])]);   // 車鼻本體是白色
+  // 沿斜面貼一塊板子 (p0→p1 為斜面上的線段，w 為寬，off 為外移量)
+  const slab = (k, p0, p1, w, f0, f1, off, th) => {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], len = Math.hypot(dx, dy), a0 = Math.atan2(-dx / len, dy / len);
+    const g = new THREE.BoxGeometry(th, len * (f1 - f0), w); g.rotateZ(a0);
+    const m = (f0 + f1) / 2, nx = -dy / len, ny = dx / len;        // 朝外 (前上方) 的法線
+    g.translate(p0[0] + dx * m + nx * off, p0[1] + dy * m + ny * off, 0); nosePieces.push([k, g]);
+  };
+  const T = [NOSE - 1.9, Y0 + 2.78], M = [NOSE - 0.45, Y0 + 1.45], F = [NOSE, Y0 + 0.62];
+  slab('pred', T, M, 1.84, 0, 1, 0.025, 0.04);                       // 正面 (擋風玻璃周圍) 紅色
+  slab('pred', M, F, 1.5, 0, 1, 0.025, 0.04);                        // 下半段鼻面紅色
+  slab('dark', T, M, 1.66, 0.14, 0.52, 0.05, 0.04);                  // 擋風玻璃：橫向細長
+  // 白色下巴 (車鼻下方的白色導流罩) 與大燈
+  { const g = new THREE.BoxGeometry(1.1, 0.38, 1.25); g.translate(NOSE - 0.85, Y0 + 0.5, 0); nosePieces.push(['pwhite', g]); }
+  for (const sz of [-1, 1]) { const g = new THREE.BoxGeometry(0.14, 0.24, 0.3); g.translate(NOSE - 0.18, Y0 + 1.12, sz * 0.6); nosePieces.push(['lamp', g]); }
+  for (const ex of [-1, 1]) for (const [k, g0] of nosePieces) {
+    const g = g0.clone(); if (ex < 0) g.rotateY(Math.PI);
+    g.translate(ex * (LEN / 2 - NOSE), 0, 0); put(k, g);
+  }
+  for (const k of Object.keys(b)) b[k] = b[k].map((g) => { g.deleteAttribute('uv'); return g; });
+  const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
+}
+
+export function makeTrains() { return { emu: makeEmu(), chu: makeChukuang(), ptn: makePointed(), pyu: makePuyuma() }; }
