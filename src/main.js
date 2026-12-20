@@ -1387,10 +1387,10 @@ function updateGuardPaused() { /* 暫停: 畫面凍結 */ }
     box.style.cssText = 'position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,9,14,.6)';
     box.innerHTML = `<div style="max-width:min(86vw,460px);background:#16222e;border:1px solid #3d566e;border-radius:14px;padding:22px 26px;color:#e6eef6;box-shadow:0 12px 40px rgba(0,0,0,.5);font:15px/1.7 system-ui,'Noto Sans TC',sans-serif;text-align:center">
       <div style="font-size:34px">🌳</div>
-      <div style="font-size:19px;font-weight:700;margin:4px 0 2px">你發現了彩蛋！</div>
-      <div style="color:#9fb2c6;margin-bottom:10px">校門守護者</div>
+      <div style="font-size:22px;font-weight:700;margin:4px 0 10px">校門守護者</div>
       <div>創作者：<b>Abby Wang</b></div>
-      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #2c4156;color:#c8d6e3;font-size:14px">本遊戲由 <b>AI（Claude）</b>製作：<br>程式碼與所有 3D 圖形素材皆由 AI 生成，<br>Abby 主要是出了一張嘴。</div>
+      <div style="color:#9fb2c6;font-size:14px">2026-12-19</div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px solid #2c4156;color:#c8d6e3;font-size:14px">本遊戲由 <b>AI（Claude）</b>製作：<br>程式碼與所有 3D 圖形素材皆由 AI 生成。</div>
       <div style="margin-top:14px;color:#7f93a6;font-size:12px">點一下任意處關閉</div></div>`;
     box.addEventListener('click', close);
     document.body.appendChild(box);
