@@ -29,11 +29,11 @@ export const sfx = {
 //   三種列車各有不同聲音：emu 電聯車 (電力變頻高音嗡鳴 + 輕快雙音喇叭)、chu 莒光號 (機車牽引：低沉震動 + 厚重接縫聲 + 低音氣笛)、
 //   ptd 普悠瑪 (傾斜式電聯車：更輕更尖的風切聲 + 明亮短促雙響笛)。
 const TRAIN = {
-  emu: { rumbleF: 260, rumbleG: 0.55, whooshF: 1500, whooshG: 0.30, whineBase: 300, whineK: 12, whineWave: 'sine', whineG: 0.07, hum: 0, clackSp: 19.5, clackF: 340, clackG: 0.55,
+  emu: { rumbleF: 260, rumbleG: 0.55, whooshF: 1500, whooshG: 0.30, whineBase: 300, whineK: 12, whineWave: 'sine', whineG: 0.07, hum: 0, clackSp: 19.5, clackF: 340, clackG: 1.9, clackT: 110,
     horn: [[520, 0.28, 0], [415, 0.55, 0.3]], hornWave: 'square', hornG: 0.05 },
-  chu: { rumbleF: 150, rumbleG: 0.95, whooshF: 900, whooshG: 0.22, whineBase: 0, whineK: 0, whineWave: 'sine', whineG: 0, hum: 58, clackSp: 21.5, clackF: 190, clackG: 0.85,
+  chu: { rumbleF: 150, rumbleG: 0.95, whooshF: 900, whooshG: 0.22, whineBase: 0, whineK: 0, whineWave: 'sine', whineG: 0, hum: 58, clackSp: 21.5, clackF: 190, clackG: 2.8, clackT: 80,
     horn: [[233, 1.3, 0], [311, 1.3, 0]], hornWave: 'sawtooth', hornG: 0.045 },
-  ptd: { rumbleF: 220, rumbleG: 0.4, whooshF: 2300, whooshG: 0.38, whineBase: 520, whineK: 16, whineWave: 'triangle', whineG: 0.06, hum: 0, clackSp: 20, clackF: 420, clackG: 0.38,
+  ptd: { rumbleF: 220, rumbleG: 0.4, whooshF: 2300, whooshG: 0.38, whineBase: 520, whineK: 16, whineWave: 'triangle', whineG: 0.06, hum: 0, clackSp: 20, clackF: 420, clackG: 1.4, clackT: 130,
     horn: [[660, 0.18, 0], [880, 0.18, 0.26], [660, 0.18, 0.62], [880, 0.35, 0.88]], hornWave: 'square', hornG: 0.04 },
 };
 let noiseBuf = null;
@@ -70,12 +70,15 @@ function makeVoice(kind) {
 function killVoice(v) {
   try { v.srcs.forEach((s) => s.stop()); v.oscs.forEach((q) => q.o.stop()); v.master.disconnect(); } catch (e) { /* ignore */ }
 }
-function clack(v, amp) {   // 一次「喀噠」：輪子過軌道接縫 (短促濾波雜訊)
+function clack(v, amp) {   // 一次「喀噠」：輪子過軌道接縫 = 短促的濾波雜訊 (金屬敲擊) + 低頻「咚」(車體震動)
   const t0 = ctx.currentTime, P = v.P, nb = getNoise();
   const s = ctx.createBufferSource(); s.buffer = nb; s.playbackRate.value = 0.7 + Math.random() * 0.6;
-  const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = P.clackF * (0.85 + Math.random() * 0.3); fl.Q.value = 2.2;
-  const g = ctx.createGain(); g.gain.setValueAtTime(P.clackG * amp, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.07);
-  s.connect(fl).connect(g).connect(v.master); s.start(t0, Math.random()); s.stop(t0 + 0.09);
+  const fl = ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = P.clackF * (0.85 + Math.random() * 0.3); fl.Q.value = 1.6;
+  const g = ctx.createGain(); g.gain.setValueAtTime(P.clackG * amp, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.11);
+  s.connect(fl).connect(g).connect(v.master); s.start(t0, Math.random()); s.stop(t0 + 0.13);
+  const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(P.clackT * 1.4, t0); o.frequency.exponentialRampToValueAtTime(P.clackT * 0.7, t0 + 0.09);
+  const og = ctx.createGain(); og.gain.setValueAtTime(0.5 * P.clackG * amp, t0); og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.1);
+  o.connect(og).connect(v.master); o.start(t0); o.stop(t0 + 0.12);
 }
 function horn(v) {
   const t0 = ctx.currentTime, P = v.P;
@@ -99,7 +102,7 @@ export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167) {
   const amp = 2.6 / (1 + (d / 28) * (d / 28));               // 越近越大聲，遠處漸弱
   const vr = dir * v * (x / Math.max(d, 1)) * -1;            // 朝警衛接近時為正 → 都卜勒：接近音調偏高、遠離偏低
   const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
-  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.9, now, 0.08);
+  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.45, now, 0.08);
   vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
   if (vo.pan) vo.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x / 45)), now, 0.1);
   const sp = Math.min(1, v / 26);
