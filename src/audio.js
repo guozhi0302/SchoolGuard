@@ -3,6 +3,19 @@ let muted = false;
 export function initAudio() {
   if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* ignore */ } }
   if (ctx && ctx.state === 'suspended') ctx.resume();
+  if (ctx && !warmed) warmUp();
+}
+let warmed = false;
+/** 事先建好所有列車聲音節點 (全部靜音)，並讓音訊輸出持續有極微弱的訊號：
+ *  列車出現時不再臨時建立/啟動節點、也不會讓音訊輸出從「完全靜音」突然喚醒 (手機上這會造成「啪」的一聲)。 */
+function warmUp() {
+  warmed = true;
+  try {
+    const nb = getNoise(), s = ctx.createBufferSource(); s.buffer = nb; s.loop = true;
+    const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 400;
+    const g = ctx.createGain(); g.gain.value = 0.0006; s.connect(fl).connect(g).connect(ctx.destination); s.start();
+    for (let slot = 0; slot < 2; slot++) for (const kind of Object.keys(TRAIN)) pool[slot + kind] = makeVoice(kind);
+  } catch (e) { /* ignore */ }
 }
 export function toggleMute() { muted = !muted; return muted; }
 function tone(freq, dur, type = 'sine', vol = 0.12, when = 0, slideTo = null) {
@@ -47,6 +60,7 @@ function getNoise() {
   return (noiseBuf = b.length > 0 ? trim(b, n - xf) : b);
 }
 const voices = [];
+const pool = {};
 function makeVoice(kind) {
   const P = TRAIN[kind], nb = getNoise();
   const master = ctx.createGain(); master.gain.value = 0;
@@ -98,8 +112,8 @@ function horn(v) {
 export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   if (!ctx || muted || ctx.state !== 'running') return;
   let vo = voices[slot];
-  if (vo && vo.kind !== kind) { killVoice(vo); vo = voices[slot] = null; }
-  if (!vo) vo = voices[slot] = makeVoice(kind);
+  if (vo && vo.kind !== kind) { silence(vo); vo = voices[slot] = null; }
+  if (!vo) { vo = pool[slot + kind] || (pool[slot + kind] = makeVoice(kind)); voices[slot] = vo; vo.born = undefined; vo.init = false; vo.clackAcc = 0; }
   const now = ctx.currentTime, P = vo.P;
   const dx = Math.max(0, Math.abs(x) - (len || 0) / 2);       // 與列車「最近一端」的水平距離 (車頭還沒到就開始聽得到)
   const d = Math.hypot(dx, z - 3);                            // 與警衛 (原點附近) 的距離
@@ -122,11 +136,11 @@ export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   if (vo.hum) ap(vo.hum.o.frequency, P.hum * (0.85 + 0.3 * sp) * dop, 0.1);
   // 過軌道接縫的「喀噠、喀噠」：每隔一節車廂的長度出現一組 (前後轉向架各一下)
   vo.clackAcc += v * dt;
-  if (vo.clackAcc >= P.clackSp) { vo.clackAcc -= P.clackSp; if (now - vo.born < 2) return; clack(vo, 1); setTimeout(() => { if (ctx && !muted) clack(vo, 0.8); }, 120); }
+  if (vo.clackAcc >= P.clackSp) { vo.clackAcc -= P.clackSp; if (now - vo.born < 2) return; clack(vo, 1); setTimeout(() => { if (ctx && !muted && voices[slot] === vo) clack(vo, 0.8); }, 120); }
 }
 /** 列車駛離後釋放該軌道的聲音節點 */
 export function trainSoundStop(slot) {
   const vo = voices[slot]; if (!vo) return; voices[slot] = null;
-  vo.master.gain.cancelScheduledValues(ctx.currentTime); vo.master.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
-  setTimeout(() => killVoice(vo), 600);
+  silence(vo);
 }
+function silence(vo) { vo.master.gain.cancelScheduledValues(ctx.currentTime); vo.master.gain.setTargetAtTime(0, ctx.currentTime, 0.1); }
