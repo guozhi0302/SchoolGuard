@@ -1,3 +1,4 @@
+import math
 """
 校門警衛 - Blender 建模腳本
 用法 (擇一):
@@ -258,9 +259,16 @@ def build_car(key, p):
     # 擋風玻璃 / 後窗：明確補上玻璃面 (稜柱的斜面沒有輸出，會露出底下的車身塗色)
     gz0, gy0, gz1, gy1 = zws, belt - 0.02, zrf, roof - 0.06
     gq = MB()
-    gq.quad([(-gw, gy0, gz0), (gw, gy0, gz0), (gw, gy1, gz1), (-gw, gy1, gz1)], M['Glass'], [(0, 0), (1, 0), (1, 1), (0, 1)], (0, gz0 - gz1, gy1 - gy0))
+    # 玻璃面與上面稜柱的斜面完全共面 (深度競爭 → 後窗/擋風玻璃閃爍成條紋)：把玻璃面沿外法線外推一點點
+    GO = 0.035
+    def outn(dz, dy, sign):   # 斜面 (z,y) 方向向量的外法線 (z,y 分量)
+        n = math.hypot(dz, dy)
+        return (sign * dy / n, -sign * dz / n)
+    nz, ny = outn(gz1 - gz0, gy1 - gy0, 1)
+    gq.quad([(-gw, gy0 + ny * GO, gz0 + nz * GO), (gw, gy0 + ny * GO, gz0 + nz * GO), (gw, gy1 + ny * GO, gz1 + nz * GO), (-gw, gy1 + ny * GO, gz1 + nz * GO)], M['Glass'], [(0, 0), (1, 0), (1, 1), (0, 1)], (0, gz0 - gz1, gy1 - gy0))
     rz0, rz1 = zrs, zrb
-    gq.quad([(-gw, gy0, rz0), (gw, gy0, rz0), (gw, gy1, rz1), (-gw, gy1, rz1)], M['Glass'], [(0, 0), (1, 0), (1, 1), (0, 1)], (0, rz1 - rz0, -(gy1 - gy0)))
+    nz, ny = outn(rz1 - rz0, gy1 - gy0, -1)
+    gq.quad([(-gw, gy0 + ny * GO, rz0 + nz * GO), (gw, gy0 + ny * GO, rz0 + nz * GO), (gw, gy1 + ny * GO, rz1 + nz * GO), (-gw, gy1 + ny * GO, rz1 + nz * GO)], M['Glass'], [(0, 0), (1, 0), (1, 1), (0, 1)], (0, rz1 - rz0, -(gy1 - gy0)))
     # 車頂與立柱
     b.box((0, roof - 0.03, (zrf + zrb) / 2 + 0.0), (W * 0.95, 0.07, (zrf - zrb) + 0.16), M['Paint'])
     for sx in (-1, 1):
@@ -282,7 +290,17 @@ def build_car(key, p):
     b.box((0, h0 + 0.20, -L / 2 - 0.05), (0.38, 0.13, 0.02), M['Plate'])
     # 內裝 + 駕駛 (在左側 = +x)
     zmid = (zws + zrs) / 2
-    b.box((0, belt + 0.13, zmid - 0.2), (W * 0.82, 0.26, (zws - zrs) - 0.65), M['Interior'])   # 儀表板縮短壓低，不戳出擋風玻璃
+    if p.get('bed'):
+        b.box((0, belt + 0.13, zmid - 0.2), (W * 0.82, 0.26, (zws - zrs) - 0.65), M['Interior'])   # 儀表板縮短壓低，不戳出擋風玻璃
+    else:
+        sl = (roof - 0.06 - (belt - 0.02)) / (zws - zrf)                                          # 擋風玻璃斜率：儀表板頂面必須低於玻璃，不能戳出去
+        dt = belt - 0.02 + sl * 0.32 - 0.06
+        b.box((0, (dt + belt - 0.15) / 2, zws - 0.32 - 0.25), (W * 0.82, dt - (belt - 0.15), 0.50), M['Interior'])   # 儀表板：退到擋風玻璃下方內側
+        zs1 = zws - 1.25                                                                          # 前座椅背 (駕駛後方)
+        b.box((0, belt + 0.14, zs1), (W * 0.80, 0.40, 0.16), M['Interior'])
+        zs2 = zrs + 0.55                                                                          # 後座椅背 (緊貼後窗下緣前方，不是一整塊長方體)
+        if zs1 - zs2 > 0.6:
+            b.box((0, belt + 0.12, zs2), (W * 0.80, 0.36, 0.16), M['Interior'])
     dz = zws - (0.60 if p.get('bed') else 0.95)
     b.box((W * 0.22, belt + 0.14, dz), (0.40, 0.30, 0.22), M['DriverShirt'])
     b.sphere((W * 0.22, roof - 0.33, dz), 0.10, M['DriverSkin'], (10, 6))

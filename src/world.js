@@ -10,7 +10,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(50, 1, 0.5, 700);
+export const camera = new THREE.PerspectiveCamera(50, 1, 0.8, 700);
 export const CAM_BASE = new THREE.Vector3(0.3, 8.6, 15.5);
 export const CAM_LOOK = new THREE.Vector3(0.2, 0.6, -3.5);
 camera.position.copy(CAM_BASE);
