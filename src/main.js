@@ -20,7 +20,8 @@ function wpick(items) { // [[value, weight], ...]
 // ---------------------------------------------------------------- 參數
 const FRONT_Z = 1.0;          // 檢查位置: 車頭保險桿 z
 const FRONT_S = sOfZ(FRONT_Z); // 對應路徑弧長
-const CAM7_POS = [-37.0, 26.0, 21.0], CAM7_LOOK = [-8.0, 0.0, -20.0], CAM7_FOV = 56;   // 交通迷：高處遠觀俯視 (要同時看到火車高架橋與誠愛樓一樓車道出入口)
+const FOV_STD = 0;   // 主選單與第 1~5 關：用預設視角 (world.js 的 50)
+const CAM7_POS = [-13.5, 28.0, 9.5], CAM7_LOOK = [-2.0, 0.0, -24.0], CAM7_FOV = 80;   // 交通迷：高處遠觀俯視 (要同時看到火車高架橋與誠愛樓一樓車道出入口)
 const CAM6_LOOK = [-1.2, 0.6, -8.5], CAM6_POS = [-1.0, 5.6, 4.3];   // 第六關鏡頭
 const BOOTH_DX = -0.8;         // 第六關：警衛室往左平移 (遠離誠愛樓)
 const BOOTH_DZ = -9;           // 第六關：警衛室 (連同檢查位置、擋桿) 整體往校門方向平移的距離
@@ -127,7 +128,7 @@ const LEVELS = [
     desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
   { id: 6, name: '第六關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
-  { id: 7, name: '交通迷', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
+  { id: 7, name: '在座的各位…', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
     desc: '放鬆一下，沒有任何任務。鏡頭來到<b>四樓高度</b>，俯視校門前的馬路與高架橋：進校門的車輛會<b>自動通過審查</b>、擋桿自動升起，出校門的車輛、馬路上的車流與高架橋上的列車川流不息。靜靜欣賞就好。按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
 ];
 const BOOTH_GUARD = { x: -0.25 + BOOTH_DX, z: -0.6 + BOOTH_DZ, y: 0.23 };   // 第六關警衛在警衛室裡的位置
@@ -817,6 +818,8 @@ function beginPlay() {
   initAudio(); sfx.click();
   hideScreen();
   phase = 'play';
+  W.camOpt.fov = level.free ? CAM7_FOV : FOV_STD; W.resize();
+  W.setTower(!!(level.free || level.fixed));   // 玻璃大樓：只在交通迷與第六關顯示
   if (level.free) { W.camera.position.set(CAM7_POS[0], CAM7_POS[1], CAM7_POS[2]); W.camera.lookAt(CAM7_LOOK[0], CAM7_LOOK[1], CAM7_LOOK[2]); }
   else if (level.fixed) { W.camera.position.set(CAM6_POS[0], CAM6_POS[1], CAM6_POS[2]); W.camera.lookAt(CAM6_LOOK[0], CAM6_LOOK[1], CAM6_LOOK[2]); }   // 第六關：鏡頭拉近、對準警衛亭
   else { W.camera.position.copy(W.CAM_BASE); W.camera.lookAt(W.CAM_LOOK); }
@@ -853,7 +856,7 @@ function endLevel() {
     <div class="row">${hasNext ? '<button class="btn go" id="bNext">下一關 <kbd>Enter</kbd></button>' : ''}
     <button class="btn" id="bAgain">再玩一次</button><button class="btn alt" id="bMenu">主選單</button></div></div>`);
   if (hasNext) $('bNext').onclick = () => { sfx.click(); startLevel(level.id + 1); };
-  if (level.id === 6) showScreenExtra('🎉 計分關卡全部完成！下一關「交通迷」是沒有任何任務的休閒模式。');
+  if (level.id === 6) showScreenExtra('🎉 計分關卡全部完成！下一關「在座的各位…」是沒有任何任務的休閒模式。');
   else if (!hasNext) showScreenExtra('🎉 全部關卡完成！感謝你守護校門的辛勞。');
   $('bAgain').onclick = () => { sfx.click(); startLevel(level.id); };
   $('bMenu').onclick = () => { sfx.click(); toMenu(); };
@@ -1300,6 +1303,8 @@ function update(dt) {
   updateTrain(dt);
   if (phase === 'menu' || phase === 'intro' || phase === 'loading') {
     // 緩慢呼吸的鏡頭
+    if (W.camOpt.fov !== FOV_STD) { W.camOpt.fov = FOV_STD; W.resize(); }
+    W.setTower(false);
     const t = performance.now() * 0.0002;
     W.camera.position.set(W.CAM_BASE.x + Math.sin(t) * 0.8, W.CAM_BASE.y, W.CAM_BASE.z);
     W.camera.lookAt(W.CAM_LOOK);
@@ -1361,7 +1366,7 @@ function updateGuardPaused() { /* 暫停: 畫面凍結 */ }
 // 測試用掛鉤
 // ---- 彩蛋：交通迷模式 (高視角) 下點擊誠愛樓挖空處的大樹
 {
-  const EGG_C = new THREE.Vector3(8.6, 8.6, -9.8), EGG_R = 3.0, eggRay = new THREE.Raycaster(), eggP = new THREE.Vector2(), eggS = new THREE.Sphere(EGG_C, EGG_R), eggHit = new THREE.Vector3();
+  const EGG_C = new THREE.Vector3(8.6, 13.6, -9.8), EGG_R = 2.1, eggRay = new THREE.Raycaster(), eggP = new THREE.Vector2(), eggS = new THREE.Sphere(EGG_C, EGG_R), eggHit = new THREE.Vector3();
   const cv = W.renderer.domElement;
   const eggAt = (e) => {
     if (!level?.free) return false;

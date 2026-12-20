@@ -1,4 +1,4 @@
-import math
+import math, random
 """
 校門警衛 - Blender 建模腳本
 用法 (擇一):
@@ -367,7 +367,7 @@ def build_scene():
         'Fence': ('#dcc27c', 0.6), 'Concrete': ('#8d9096', 0.9), 'Concrete2': ('#a9acb0', 0.9),
         'Tower': ('#727b88', 0.7), 'TowerDark': ('#4d5663', 0.5), 'Steel': ('#7e838b', 0.5, 0.6),
         'Cream': ('#e9e2c9', 0.7), 'Pole': ('#4c5a50', 0.6), 'RedLamp': ('#ff2a2a', 0.3),
-        'Lawn': ('#5d8a3a', 0.95), 'SignBoard': ('#101114', 0.6),
+        'TowerBand': ('#a9acb0', 0.9), 'Brick': ('#9c5b3f', 0.85), 'RoofRed': ('#c4572f', 0.7), 'Cream2': ('#e3d3a8', 0.8), 'Tan2': ('#c8a76a', 0.8), 'PinkWall': ('#b99a8e', 0.8), 'WinGreen': ('#2f7a5c', 0.3), 'TowerWarm': ('#9a8f84', 0.75), 'TowerBlue': ('#7d8ea0', 0.7), 'TowerFar': ('#8e9aa8', 0.8), 'FenceWhite': ('#e6e6e2', 0.8), 'Lawn': ('#5d8a3a', 0.95), 'SignBoard': ('#101114', 0.6),
     }.items()}
     M['RedLamp'] = new_mat('RedLamp', '#ff2a2a', 0.3, emit='#ff2020', es=2.5)
 
@@ -462,9 +462,9 @@ def build_scene():
     # ---- 左側: 紅褐色門柱 + 矮牆 + 黃色格柵
     e.box((-7.6, 2.4, -9.0), (1.7, 4.8, 1.7), M['GraniteRed'])
     e.box((-7.6, 4.85, -9.0), (1.9, 0.14, 1.9), M['Concrete2'])
-    e.box((-17.4, 0.6, -9.0), (19.5, 1.2, 0.9), M['GraniteRed'])
-    e.box((-17.4, 1.25, -9.0), (19.5, 0.1, 1.0), M['Concrete2'])
-    for i in range(0, 52):
+    e.box((-13.825, 0.6, -9.0), (12.35, 1.2, 0.9), M['GraniteRed'])    # 矮牆止於 x=-20 (鄰宅圍牆轉角)，不凸進鄰宅花園
+    e.box((-13.825, 1.25, -9.0), (12.35, 0.1, 1.0), M['Concrete2'])
+    for i in range(0, 32):
         x = -8.6 - i * 0.36
         e.box((x, 1.72, -9.0), (0.07, 0.9, 0.07), M['Fence'])
         if i % 4 == 0:
@@ -486,13 +486,14 @@ def build_scene():
         for i in range(n + 1):
             e.box((x0 + (x1 - x0) * i / n, 0.97, z0 + (z1 - z0) * i / n), (0.045, 0.85, 0.045), M['Black'])
     # 與校園之間的圍牆斜約 45 度 (依空照圖)：從街側矮牆轉角 (-24,-9) 往校園內 (+z) 且往 -x 斜出
-    yard = [(-20, -9), (-37, 8), (-70, 8), (-70, -9), (-27.2, -9)]   # 圍牆往校門口方向平移 5 格地磚 (4 m)；最後一段接校園原有的矮牆端點
+    yard = [(-20, -9), (-37, 8), (-70, 8), (-70, -13), (-20, -13), (-20, -9)]   # 南緣(-Z)外推到 z=-13，與誠愛花圃大樓南緣齊平   # 圍牆往校門口方向平移 5 格地磚 (4 m)；最後一段接校園原有的矮牆端點
     for (ax, az), (bx, bz) in zip(yard, yard[1:]):
         yard_fence(ax, az, bx, bz)
     for pt in yard[:-1]:
         e.box((pt[0], 0.85, pt[1]), (0.4, 1.7, 0.4), M['Concrete2'])
     # 草皮 (梯形，斜邊貼著 45 度圍牆內側)
     e.quad([(-21.2, 0.03, -8.6), (-37.4, 0.03, 7.6), (-69.6, 0.03, 7.6), (-69.6, 0.03, -8.6)], M['Lawn'], [(0, 0)] * 4, (0, 1, 0))
+    e.quad([(-20.4, 0.03, -12.6), (-20.4, 0.03, -8.6), (-69.6, 0.03, -8.6), (-69.6, 0.03, -12.6)], M['Lawn'], [(0, 0)] * 4, (0, 1, 0))   # 南側外推的草皮
     # 石板小徑 (彎曲的踏石) 與碎石鋪面
     for i in range(12):
         sx = -32.0 - i * 2.7
@@ -519,6 +520,10 @@ def build_scene():
         e.blob((bx, 0.45, -7.9), rnd.uniform(0.5, 0.75), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
         if i % 3 == 0:
             e.blob((bx + 0.5, 0.78, -7.6), 0.2, M['Yellow'], rnd)
+    for i in range(0, 25):                                                # 新南緣內側灌木
+        e.blob((-21.5 - i * 1.95, 0.45, -12.3), rnd.uniform(0.5, 0.75), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
+    for i in range(0, 4):
+        e.blob((-68.9, 0.5, -8.5 - i * 1.3), rnd.uniform(0.5, 0.7), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
     for i in range(0, 12):
         e.blob((-68.9, 0.5, -7.5 + i * 1.3), rnd.uniform(0.5, 0.7), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
     for lx, lz in [(-37, -0.5), (-52, -2.0), (-66, 4.5)]:
@@ -526,7 +531,10 @@ def build_scene():
         e.box((lx, 1.12, lz), (0.28, 0.26, 0.28), M['Cream'])
     # ---- 右側: 誠愛樓
     zc, zl = 5, 36
-    e.box((12, 2.5, zc), (12, 5.0, zl), M['GraniteRose'])
+    DY = 3.4                            # 收發室/車道入口上方加一層樓 (同樣玫瑰紅棕色花崗岩)：深色框與以上樓層整體上移 DY
+    e.box((12, (5.0 + DY) / 2, zc), (12, 5.0 + DY, zl), M['GraniteRose'])
+    for yb in (3.9 + DY, 4.45 + DY):
+        e.box((5.95, yb, zc), (0.12, 0.14, zl), M['RoseBand'])
     for yb in (3.9, 4.45):
         e.box((5.95, yb, zc), (0.12, 0.14, zl), M['RoseBand'])
     # 汽車入口
@@ -541,16 +549,30 @@ def build_scene():
         for k in range(0, 5):
             e.cyl((5.0, 0.35 + k * 0.62, z), 0.115, 0.3, M['Yellow'] if k % 2 == 0 else M['Black'], 'y', 10)
     # 警衛亭
-    e.box((5.5, 1.55, -9.6), (1.6, 3.1, 3.8), M['GraniteRose'])
-    e.box((5.4, 1.75, -9.6), (1.45, 1.5, 3.4), M['GlassTeal'])
-    e.box((5.4, 1.0, -9.6), (1.5, 0.1, 3.5), M['RoseBand'])
+    # 窗戶跨過花圃建築西南轉角 (x=6, z=-13)：車道側 (x=6 面) 與馬路側 (z=-13 面) 各一段落地窗，下有窗台、上有窗楣，轉角立柱相接 (參考照片)
+    for (cx, cy, cz, sx, sy, sz, mm) in [
+        (5.97, 1.85, -10.45, 0.06, 1.8, 5.1, 'GlassTeal'),        # 車道側窗
+        (8.4, 1.85, -13.03, 4.8, 1.8, 0.06, 'GlassTeal'),       # 馬路側窗
+        # 凸起的花崗岩裝飾框 (形狀類似上方深色框：上下橫條 + 兩端立柱，連續繞過轉角)
+        (5.85, 0.75, -10.3, 0.32, 0.4, 5.7, 'RoseBand'),         # 下框 (車道側)
+        (8.55, 0.75, -13.16, 5.3, 0.4, 0.32, 'RoseBand'),        # 下框 (馬路側)
+        (5.85, 2.95, -10.3, 0.32, 0.4, 5.7, 'RoseBand'),         # 上框 (車道側)
+        (8.55, 2.95, -13.16, 5.3, 0.4, 0.32, 'RoseBand'),        # 上框 (馬路側)
+        (5.85, 1.85, -7.65, 0.32, 2.6, 0.4, 'RoseBand'),         # 車道側端柱
+        (11.0, 1.85, -13.16, 0.4, 2.6, 0.32, 'RoseBand'),        # 馬路側端柱
+    ]:
+        e.box((cx, cy, cz), (sx, sy, sz), M[mm])
+    for zz in (-12.0, -10.9, -9.8, -8.7):                        # 窗格分隔
+        e.box((5.95, 1.85, zz), (0.05, 1.8, 0.05), M['Steel'])
+    for xx in (7.2, 8.4, 9.6):
+        e.box((xx, 1.85, -13.0), (0.05, 1.8, 0.05), M['Steel'])
     # 樓層疊懸挑 + 植栽槽
     # 特色設計：收發室 (警衛亭) 正上方約 2~4 樓的轉角 (近馬路、近校門的一角) 挖空，內種大樹，外緣用深灰色建材框起、各層設植栽槽
     zs, ze = zc - zl / 2, zc + zl / 2   # 樓體 z 範圍 (-13 ~ 23)
     ZCUT = -5.0                         # 挖空範圍 z ∈ [zs, ZCUT]
     k = 0
-    y0 = 5.0
-    while y0 < 26:
+    y0 = 5.0 + DY
+    while y0 < 19 + DY:                      # 參考照片：深色框上緣 (y=15.2) 之上只再一層樓，其上就是空中花園平台 (k=4 的樓板)
         off = 1.7 if k % 2 == 0 else 0.7
         cutS = k in (1, 2)              # 2~4 樓中間的樓板 (3F、4F 地板) 在挖空處不做
         cutW = k in (0, 1, 2)           # 2~4 樓的牆在挖空處不做
@@ -564,11 +586,72 @@ def build_scene():
             e.box((6 - off + 0.3, y0 + 0.78 + hgt / 2, z + seg / 2), (0.55, hgt, seg), M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])])
             z += seg
         zw = ZCUT if cutW else zs
-        e.box((6.6 + 2, y0 + 1.9, (zw + ze) / 2), (4.0, 3.0, ze - zw), M['WallCream'])
+        if k < 4:                       # k=4 是頂層樓板 (空中花園平台)，其上不再蓋樓層牆
+            e.box((6.6 + 2, y0 + 1.9, (zw + ze) / 2), (4.0, 3.0, ze - zw), M['WallCream'])
         y0 += 3.4
         k += 1
+    # ---- 空中花園 (頂層樓板上方；北側 z≥10 起是玻璃塔樓)。東緣 (x=4.3) 到低矮建築東牆 (x=14.3) 之間 10 m 是花園主體：步道、草坪、紅磚鋪面、小樹、灌木、路燈
+    GY = 18.94 + DY
+    GX0, GX1, GZ0, GZ1 = 4.3, 18.4, zs, 10.0
+    def LF(): return M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])]
+    e.box(((GX0 + GX1) / 2, GY - 0.19, (GZ0 + GZ1) / 2), (GX1 - GX0, 0.34, GZ1 - GZ0), M['Slate'])                  # 台面
+    e.box(((GX0 + GX1) / 2 + 0.3, GY + 0.04, (GZ0 + GZ1) / 2), (GX1 - GX0 - 1.0, 0.08, GZ1 - GZ0 - 1.0), M['Paint'])   # 淺色鋪面
+    # 步道：南北向主步道 (含導盲磚帶) + 東西向支步道通往低矮建築入口
+    e.box((10.2, GY + 0.09, (GZ0 + GZ1) / 2), (1.8, 0.05, GZ1 - GZ0 - 1.4), M['Concrete2'])
+    e.box((10.2, GY + 0.12, (GZ0 + GZ1) / 2), (0.5, 0.04, GZ1 - GZ0 - 1.4), M['Tan'])
+    e.box((12.2, GY + 0.09, -8.0), (4.0, 0.05, 1.4), M['Concrete2'])
+    # 紅磚鋪面 (低矮建築門前)
+    e.box((12.3, GY + 0.1, -2.2), (3.4, 0.08, 8.4), M['GraniteRed'])
+    e.box((12.3, GY + 0.1, 6.6), (3.4, 0.08, 4.4), M['GraniteRed'])
+    # 草坪 (步道西側兩塊、東北小塊)，各有矮緣
+    for (cx, cz, sx, sz) in [(7.2, -5.8, 5.2, 9.0), (7.2, 4.0, 5.2, 8.0), (16.0, -10.9, 3.4, 2.4)]:
+        e.box((cx, GY + 0.1, cz), (sx, 0.1, sz), M['Lawn'])
+        for dz in (-sz / 2, sz / 2):
+            e.box((cx, GY + 0.2, cz + dz), (sx, 0.2, 0.2), M['PlanterWhite'])
+        for dx in (-sx / 2, sx / 2):
+            e.box((cx + dx, GY + 0.2, cz), (0.2, 0.2, sz), M['PlanterWhite'])
+    # 小樹與灌木
+    for (tx, tz, th) in [(6.2, -7.0, 2.4), (8.4, -3.0, 2.2), (6.4, 3.2, 2.6), (8.6, 6.4, 2.0), (12.6, -9.6, 2.0), (11.6, 8.4, 1.8), (13.2, 1.0, 2.4)]:
+        e.cyl((tx, GY + 0.1 + th / 2, tz), 0.14, th, M['Trunk'], 'y', 8)
+        for (dx, dy, dz, r) in [(0, th + 0.2, 0, 0.95), (-0.5, th - 0.1, 0.3, 0.7), (0.5, th, -0.3, 0.7)]:
+            e.blob((tx + dx, GY + 0.1 + dy, tz + dz), r, LF(), rnd)
+    for (bx, bz, br) in [(7.8, -9.4, 0.5), (5.6, -1.6, 0.45), (8.9, 0.9, 0.55), (5.8, 8.0, 0.5), (11.0, 2.5, 0.5), (13.8, -5.5, 0.5), (13.6, 4.8, 0.45)]:
+        e.blob((bx, GY + 0.35, bz), br, M[rnd.choice(['Leaf3', 'Leaf1', 'Leaf4'])], rnd)
+    e.blob((6.9, GY + 0.3, -0.4), 0.35, M['RedLamp'], rnd)           # 紅花灌木
+    e.blob((9.3, GY + 0.3, 8.9), 0.3, M['RedLamp'], rnd)
+    for (lx, lz) in [(9.5, -9.0), (9.5, -1.0), (9.5, 6.5), (13.4, -5.0), (13.4, 4.0)]:                                # 路燈
+        e.cyl((lx, GY + 1.2, lz), 0.05, 2.4, M['Pole'], 'y', 8)
+        e.box((lx, GY + 2.45, lz), (0.22, 0.12, 0.22), M['Cream'])
+    # 低矮建築 (參考照片紅框)：玻璃面朝東 (-X) 面向花園；東牆 x=14.3 距花圃大樓東緣 (x=4.3) 10 m；南緣距整棟樓南緣 (z=zs) 4 m → z -9~10
+    LX0, LX1, LZ0, LZ1, LH = 14.3, 18.0, zs + 4.0, zs + 4.0 + 19.0, 4.2
+    LCZ = (LZ0 + LZ1) / 2
+    e.box(((LX0 + LX1) / 2, GY + LH / 2, LCZ), (LX1 - LX0, LH, LZ1 - LZ0), M['WallCream'])
+    e.box((LX0 - 0.03, GY + 3.45, LCZ), (0.08, 1.5, LZ1 - LZ0), M['Concrete'])                                  # 上段灰色面板
+    e.box((LX0 - 0.03, GY + 1.1, LCZ + 0.6), (0.08, 2.0, LZ1 - LZ0 - 2.4), M['GlassTeal'])                       # 下段大面玻璃
+    e.box((LX0 - 0.03, GY + 1.1, LZ0 + 0.5), (0.08, 2.0, 0.9), M['Black'])                                      # 入口暗部
+    for q in range(0, 8):
+        e.box((LX0 - 0.05, GY + 1.1, LZ0 + 2.0 + q * 2.25), (0.06, 2.0, 0.06), M['Steel'])                       # 玻璃分格
+    e.box((LX0 - 0.5, GY + 2.2, LCZ), (1.0, 0.12, LZ1 - LZ0), M['Slate'])                                       # 中段出挑小雨遮
+    e.box(((LX0 + LX1) / 2, GY + LH + 0.06, LCZ), (LX1 - LX0 + 0.2, 0.12, LZ1 - LZ0 + 0.2), M['Slate'])         # 屋頂收邊
+    # 邊緣欄杆 (道路側 z=zs、東緣 x=GX0、西緣 x=GX1)：細立柱 + 上下橫桿
+    for ax, (x0, z0, x1, z1) in enumerate([(GX0 + 0.2, zs + 0.2, GX1 - 0.1, zs + 0.2), (GX0 + 0.2, zs + 0.2, GX0 + 0.2, GZ1), (GX1 - 0.1, zs + 0.2, GX1 - 0.1, GZ1)]):
+        n = int(max(abs(x1 - x0), abs(z1 - z0)) / 0.55)
+        for q in range(n + 1):
+            px, pz = x0 + (x1 - x0) * q / n, z0 + (z1 - z0) * q / n
+            e.box((px, GY + 0.75, pz), (0.04, 1.3, 0.04), M['Steel'])
+        mid = ((x0 + x1) / 2, (z0 + z1) / 2)
+        sz = (abs(x1 - x0) + 0.04, 0.04, 0.04) if ax == 0 else (0.04, 0.04, abs(z1 - z0) + 0.04)
+        e.box((mid[0], GY + 1.38, mid[1]), sz, M['Steel'])
+        e.box((mid[0], GY + 0.3, mid[1]), sz, M['Steel'])
+    # 欄杆內側綠籬 (東緣與南緣)
+    zz = zs + 0.8
+    while zz < GZ1 - 0.3:
+        e.blob((GX0 + 0.7, GY + 0.45, zz), rnd.uniform(0.35, 0.5), LF(), rnd); zz += 0.75
+    xx = GX0 + 1.4
+    while xx < GX1 - 0.6:
+        e.blob((xx, GY + 0.45, zs + 0.7), rnd.uniform(0.35, 0.5), LF(), rnd); xx += 0.75
     # ---- 轉角挖空處 (x 5~10.6, z -13~-5, y 5.34~15.2)
-    YF, YT = 5.34, 15.2
+    YF, YT = 5.34 + DY, 15.2 + DY
     e.box((10.7, (YF + YT) / 2, (zs + ZCUT) / 2), (0.2, YT - YF, ZCUT - zs), M['WallCream'])           # 後牆 (退縮)
     e.box((8.4, (YF + YT) / 2, ZCUT + 0.05), (4.6, YT - YF, 0.1), M['WallCream'])                       # 側牆 (與未挖空樓體相接)
     # 深灰色外框：粗細一致 (FT)，沿外緣完整框起兩個開口面 (校門車道側 x=5.5 面、馬路側 z=-13 面)，只有外圈，框內沒有橫樑
@@ -602,10 +685,12 @@ def build_scene():
     e.cyl((8.6, YF + 1.7, zs + 3.2), 0.24, 3.4, M['Trunk'], 'y', 8)
     for (dx, dy, dz, r) in [(0, 4.6, 0, 1.7), (-1.1, 4.0, -0.7, 1.25), (1.0, 4.2, 0.8, 1.3), (0.2, 5.8, -0.2, 1.2), (-1.0, 5.0, 0.9, 1.1), (1.2, 5.2, -0.9, 1.0)]:
         e.blob((8.6 + dx, YF + dy, zs + 3.2 + dz), r, M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
-    # 玻璃塔樓 (後方)
-    e.box((18, 20, -2), (14, 40, 22), M['GlassDark'])
-    for i in range(0, 20):
-        e.box((10.9, 2 + i * 2.0 + 6, -2), (0.25, 0.25, 22), M['Concrete2'])
+    # 玻璃塔樓：往南移與低矮建築北端相連 (x -13~19、z 10~34)；整體比花圃建築更北更東，花圃建築 z>10 的部分嵌在塔樓內
+    TX, TZ, TSX, TSZ = 3.0, 22.0, 32.0, 24.0
+    e.box((TX, 22, TZ), (TSX, 44, TSZ), M['GlassDark'])
+    for i in range(0, 22):
+        e.box((TX - TSX / 2 - 0.1, 2 + i * 2.0 + 6, TZ), (0.25, 0.25, TSZ), M['TowerBand'])   # 東側面水平遮陽帶
+        e.box((TX, 2 + i * 2.0 + 6, TZ - TSZ / 2 - 0.1), (TSX, 0.25, 0.25), M['TowerBand'])  # 南側面 (面向空中花園)
     # ---- 遠景: 高架橋、住宅大樓、紅綠燈
     # 高架橋面：寬 9 m (z -60.5 ~ -69.5)。馬路對側先是 8 m 寬的人行道 (z -50 ~ -58，含行道樹)，高架橋再往後退
     VZ = -65.0
@@ -618,12 +703,130 @@ def build_scene():
             e2.box((0, 7.0, zt + d2), (200, 0.12, 0.1), M['Pole'])
     for i in range(-10, 11):
         e2.box((i * 14, 3.0, VZ), (1.6, 6.0, 4.4), M['Concrete'])
-    towers = [(4, 24, -82, 16, 48, 12), (-14, 17, -80, 11, 34, 10), (26, 15, -86, 12, 30, 12), (-36, 12, -90, 14, 24, 12),
-              (46, 11, -92, 14, 22, 12), (-58, 14, -96, 16, 28, 14)]
-    for cx, cy, cz, sx, sy, sz in towers:
-        e2.box((cx, cy, cz), (sx, sy, sz), M['Tower'])
+    # ---- 對側街景 (高架橋後方)：由近到遠 ① 小城堡式幼兒園建築群 (約在花圃大樓正對面) ② 中低樓層 (形式各異) ③ 高層住宅 ④ 更遠的淡色高樓
+    def win(x, y, z, w=0.7, h=1.2):
+        e2.box((x, y, z), (w, h, 0.08), M['WinGreen'])
+    _v0 = len(e2.bm.verts)                        # 記下頂點起點：城堡群建完後整體垂直放大，讓屋頂探出高架橋上方
+    ZC = -77.0                                   # 建築群前排中線 (前緣約 z=-73.5，高架橋後緣 z=-69.5 之後留 4 m)；群組向後(-Z)延伸約 3 倍深
+    def octa_wins(cx, cz, ap, y, w=0.9, h=1.5):
+        """八角柱每一面各貼一扇窗：面法線角度 22.5°+45°k，窗板繞 y 轉到與該面平行。"""
+        for k in range(8):
+            phi = math.radians(22.5 + 45 * k)
+            e2.box((cx + (ap + 0.03) * math.cos(phi), y, cz + (ap + 0.03) * math.sin(phi)), (w, h, 0.08), M['WinGreen'],
+                   rot=(0, math.pi / 2 - phi, 0))
+    def octa_tower(cx, cz, r, h_body, mat_lo, mat_hi, roof_h=3.4, lo_h=None):
+        lo_h = lo_h or h_body * 0.5
+        e2.cyl((cx, lo_h / 2, cz), r + 0.2, lo_h, M[mat_lo], 'y', 8)
+        e2.cyl((cx, lo_h + (h_body - lo_h) / 2, cz), r, h_body - lo_h, M[mat_hi], 'y', 8)
+        e2.cyl((cx, h_body + 0.15, cz), r + 0.9, 0.3, M['RoofRed'], 'y', 8)                      # 屋簷環
+        e2.cyl((cx, h_body + 0.3 + roof_h / 2, cz), r + 0.7, roof_h, M['RoofRed'], 'y', 8, 0.25)  # 八角錐屋頂
+        octa_wins(cx, cz, r * 0.9239 , lo_h + (h_body - lo_h) / 2)
+        octa_wins(cx, cz, (r + 0.2) * 0.9239, lo_h / 2, 1.0, 1.6)
+    def gable_wing(x0, x1, z0, z1, h, mat, roof_rise=2.0):
+        """長方形棟 + 沿 x 方向山形紅瓦屋頂。"""
+        e2.box(((x0 + x1) / 2, h / 2, (z0 + z1) / 2), (x1 - x0, h, z1 - z0), M[mat])
+        e2.prism([(z0 - 0.3, h), (z1 + 0.3, h), ((z0 + z1) / 2, h + roof_rise)], x0 - 0.2, x1 + 0.2, M['RoofRed'])
+    def cone_tower(cx, cz, r, h, mat, seg=14, roof_h=3.4):
+        e2.cyl((cx, h / 2, cz), r, h, M[mat], 'y', seg)
+        e2.cyl((cx, h + roof_h / 2 - 0.2, cz), r + 0.5, roof_h, M['RoofRed'], 'y', seg, 0.2)
+    # ---- 前排 (z≈-74~-80)
+    octa_tower(5.0, ZC, 3.2, 8.4, 'PinkWall', 'Brick')                      # 左側大八角塔
+    for k in range(4):                                                      # 中間條紋棟 (米色/土黃橫條)
+        e2.box((11.6, 0.9 + k * 1.1, ZC + 0.2), (7.4, 1.1, 5.6), M['Cream2'] if k % 2 == 0 else M['Tan2'])
+    e2.prism([(ZC - 3.4, 4.6), (ZC + 3.8, 4.6), (ZC + 0.2, 6.4)], 7.9, 15.5, M['RoofRed'])
+    cone_tower(18.4, ZC + 0.5, 2.6, 5.8, 'PinkWall')                       # 小圓塔
+    win(18.4, 3.2, ZC + 3.1, 1.2, 1.1); win(16.6, 3.2, ZC + 2.7, 0.9, 1.1); win(20.2, 3.2, ZC + 2.7, 0.9, 1.1)
+    e2.box((27.2, 2.2, ZC + 0.2), (11.0, 4.4, 5.8), M['PinkWall'])           # 右側長棟
+    e2.prism([(ZC - 3.2, 4.4), (ZC + 3.6, 4.4), (ZC + 0.2, 6.6)], 21.7, 32.7, M['RoofRed'])
+    for wx in (23.6, 26.4, 29.2):
+        win(wx, 2.6, ZC + 3.15, 1.4, 1.3)
+    e2.box((14.4, 2.9, ZC + 3.4), (3.6, 0.25, 2.4), M['RoofRed'])            # 入口雨遮
+    for px in (12.9, 15.9):
+        e2.cyl((px, 1.4, ZC + 4.4), 0.12, 2.8, M['Brick'], 'y', 8)
+    # ---- 後排 (z≈-80~-98)：深度延伸，堆出庭院式城堡群
+    # 中央條紋後棟 (帶紅瓦大山形屋頂)
+    for k in range(4):
+        e2.box((11.6, 0.9 + k * 1.1, ZC - 9.5), (7.4, 1.1, 10.0), M['Tan2'] if k % 2 == 0 else M['Cream2'])
+    e2.prism([(ZC - 14.8, 4.6), (ZC - 4.2, 4.6), (ZC - 9.5, 7.4)], 7.9, 15.5, M['RoofRed'])
+    for wz in (ZC - 6.5, ZC - 12.5):                                         # 側面窗
+        for sx in (7.78, 15.42):
+            e2.box((sx, 2.5, wz), (0.08, 1.3, 0.9), M['WinGreen'])
+    # 右後長棟 (與前排長棟平行，隔一道庭院)
+    gable_wing(21.7, 33.5, ZC - 12.5, ZC - 6.0, 4.4, 'PinkWall', 2.2)
+    for wx in (23.6, 26.4, 29.2, 32.0):
+        win(wx, 2.6, ZC - 5.9, 1.4, 1.3)
+    # 角落與後方塔樓：方錐 (菱形) 主塔、第二座八角塔、右端圓塔
+    e2.cyl((15.0, 5.0, ZC - 18.0), 3.2, 10.0, M['PinkWall'], 'y', 4)
+    e2.cyl((15.0, 10.4, ZC - 18.0), 4.4, 0.4, M['RoofRed'], 'y', 4)
+    e2.cyl((15.0, 13.4, ZC - 18.0), 4.0, 5.6, M['RoofRed'], 'y', 4, 0.2)
+    for sgn in (-1, 1):
+        for q in (-1.0, 1.0):
+            e2.box((15.0 + sgn * 1.15, 6.2, ZC - 18.0 + q * 1.15), (0.9, 1.5, 0.9), M['WinGreen'])
+    octa_tower(-2.5, ZC - 13.0, 2.7, 9.0, 'Cream2', 'Brick', 3.6)             # 第二座八角塔
+    cone_tower(35.5, ZC - 11.0, 2.3, 7.0, 'PinkWall', 14, 3.2)               # 右端圓塔
+    gable_wing(-8.0, 3.0, ZC - 21.0, ZC - 14.0, 5.0, 'Cream2', 2.4)           # 左後小棟
+    gable_wing(19.0, 31.0, ZC - 23.0, ZC - 16.5, 6.0, 'Tan2', 2.6)            # 右後倉棟
+    # 前排白圍籬與大門缺口、前院小樹
+    for (x0, x1) in [(-1.0, 12.0), (17.0, 33.5)]:
+        e2.box(((x0 + x1) / 2, 0.7, ZC + 5.6), (x1 - x0, 1.4, 0.25), M['FenceWhite'])
+    for (tx, tz, th) in [(1.0, ZC + 4.4, 3.2), (22.0, ZC + 4.6, 2.8), (32.0, ZC + 4.4, 3.0), (-6.0, ZC - 6.0, 3.4), (10.0, ZC - 17.0, 3.0), (36.0, ZC - 3.0, 3.0)]:
+        e2.cyl((tx, th / 2, tz), 0.22, th, M['Trunk'], 'y', 8)
+        for (dx, dy, dz, r) in [(0, th + 0.4, 0, 1.4), (-0.9, th, 0.4, 1.0), (0.9, th + 0.1, -0.3, 1.1)]:
+            e2.blob((tx + dx, dy, tz + dz), r, M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf4'])], rnd)
+    e2.bm.verts.ensure_lookup_table()
+    for _v in list(e2.bm.verts)[_v0:]:
+        _v.co.z *= 1.45
+    # ② 中低樓層：形式各異，沿馬路方向由東(-X)到西(+X)錯落排開 (z≈-80~-102)
+    e2.box((-36, 7, -87), (16, 14, 9), M['Tan2'])                              # 低樓層 + 斜屋頂
+    e2.prism([(-91.5, 14.0), (-82.5, 14.0), (-87, 17.5)], -44, -28, M['RoofRed'])
+    gable_wing(-27.0, -19.0, -86.0, -79.0, 6.0, 'Cream2', 2.2)                  # 填 -X 空隙的小棟
+    gable_wing(-62.0, -50.0, -88.0, -80.0, 9.0, 'PinkWall', 3.0)               # 淺粉三層樓
+    for fx in (-59.0, -55.0, -51.5):
+        for fy in (2.6, 5.4, 8.0):
+            e2.box((fx, fy, -79.95), (1.4, 1.3, 0.08), M['WinGreen'])
+    e2.box((-74, 8, -86), (11, 16, 9), M['TowerBlue'])                         # 淡藍方塊 + 圓頂
+    e2.cyl((-74, 16.6, -86), 4.2, 1.8, M['TowerWarm'], 'y', 16, 2.0)
+    cone_tower(-86.0, -84.0, 3.2, 10.0, 'Tan2', 16, 4.0)                        # 圓塔
+    e2.box((-98, 10, -90), (12, 20, 10), M['TowerWarm'])
+    e2.cyl((50, 14, -98), 6.0, 28, M['TowerBlue'], 'y', 20)                    # 圓柱塔
+    for j in range(9):
+        e2.cyl((50, 3 + j * 3.0, -98), 6.08, 0.5, M['TowerDark'], 'y', 20)
+    e2.box((66, 9, -98), (14, 18, 10), M['TowerBlue'])                         # 梯形退縮
+    e2.box((66, 22, -98), (10, 8, 8), M['TowerBlue'])
+    # ③ 高層住宅：深色縱向柱列 + 陽台橫帶
+    for (cx, cy, cz, sx, sy, sz, mt) in [(4, 25, -112, 18, 50, 12, 'Tower'), (-22, 20, -110, 12, 40, 10, 'TowerWarm'), (30, 19, -114, 14, 38, 12, 'TowerBlue'),
+                                         (-48, 22, -104, 12, 44, 10, 'Tower'), (-76, 18, -106, 14, 36, 10, 'TowerBlue')]:
+        e2.box((cx, cy, cz), (sx, sy, sz), M[mt])
         for j in range(int(sy // 3)):
             e2.box((cx, 2 + j * 3.0, cz + sz / 2 + 0.03), (sx * 0.96, 0.9, 0.06), M['TowerDark'])
+        for q in range(int(sx // 3.2) + 1):
+            e2.box((cx - sx / 2 + 0.8 + q * 3.2, sy / 2, cz + sz / 2 + 0.06), (0.35, sy, 0.1), M['TowerDark'])
+    for (cx, cy, cz, sx, sy, sz, mt) in [(-110, 14, -100, 16, 28, 14, 'Tower'), (80, 13, -104, 14, 26, 12, 'TowerWarm')]:
+        e2.box((cx, cy, cz), (sx, sy, sz), M[mt])
+        for j in range(int(sy // 3)):
+            e2.box((cx, 2 + j * 3.0, cz + sz / 2 + 0.03), (sx * 0.96, 0.9, 0.06), M['TowerDark'])
+    # ④ 更遠的淡色高樓
+    for (cx, cy, cz, sx, sy, sz) in [(-4, 32, -140, 22, 64, 14), (24, 28, -146, 16, 56, 14), (-34, 24, -136, 18, 48, 12), (50, 22, -138, 18, 44, 12), (-70, 26, -134, 18, 52, 12), (-100, 22, -130, 16, 44, 12)]:
+        e2.box((cx, cy, cz), (sx, sy, sz), M['TowerFar'])
+    # 對側大樓之間穿插種樹 (避開各棟建築占地)
+    _fp = [(-10, 38, -104, -71), (-44, -28, -91.5, -82.5), (-27, -19, -86, -79), (-62, -50, -88, -80), (-79.5, -68.5, -90.5, -81.5),
+           (-89.5, -82.5, -88, -80), (-104, -92, -95, -85), (44, 56, -104, -92), (59, 73, -103, -93),
+           (-5, 13, -118, -106), (-28, -16, -115, -105), (23, 37, -120, -108), (-54, -42, -109, -99), (-83, -69, -111, -101),
+           (-118, -102, -107, -93), (73, 87, -110, -98)]
+    _trng = random.Random(77)
+    for zr in (-73.0, -84.0, -96.0, -108.0):
+        for gx in range(-118, 92, 6):
+            tx = gx + _trng.uniform(-1.8, 1.8); tz = zr + _trng.uniform(-2.0, 2.0)
+            if any(x0 - 2.5 < tx < x1 + 2.5 and z0 - 2.5 < tz < z1 + 2.5 for (x0, x1, z0, z1) in _fp):
+                continue
+            if _trng.random() < 0.18:
+                continue
+            th = _trng.uniform(4.2, 7.0)
+            e2.cyl((tx, th * 0.3, tz), 0.25, th * 0.6, M['Trunk'], 'y', 8, 0.15)
+            for _ in range(3):
+                ang = _trng.uniform(0, math.tau); rad = _trng.uniform(0.2, 1.0)
+                e2.blob((tx + math.cos(ang) * rad, th * _trng.uniform(0.66, 1.0), tz + math.sin(ang) * rad), _trng.uniform(1.4, 2.2),
+                        M[_trng.choice(['Leaf1', 'Leaf2', 'Leaf3', 'Leaf4'])], rnd)
     # 紅綠燈 (近側燈桿改由 JS 在人行道邊緣建立，燈號才會變化)
     # 對側紅綠燈：燈桿在對面人行道上，原與誠愛樓外緣 (x=6) 對齊，再往右移一台轎車長 (約 4.5 m)，橫桿往左伸向馬路
     e2.cyl((10.5, 3.2, -50.8), 0.13, 6.4, M['Pole'], 'y', 10)
@@ -652,6 +855,14 @@ def build_scene():
             ang = rnd.uniform(0, math.tau)
             rad = rnd.uniform(0.2, 2.4) * sc
             tr.blob((tx + math.cos(ang) * rad, hgt * rnd.uniform(0.62, 1.0), tz + math.sin(ang) * rad), rnd.uniform(1.3, 2.3) * sc,
+                    M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf3', 'Leaf4'])], rnd)
+    # 鄰居花園前方人行道行道樹 (與對面同樣的間距 8.5 m、樹形)
+    for kk, tx in enumerate((-32.5, -41.0, -49.5, -58.0, -66.5)):
+        hgt = 5.6 + (kk % 3) * 0.5; tz = -21.5
+        tr.cyl((tx, hgt * 0.3 + 0.1, tz), 0.2, hgt * 0.6, M['Trunk'], 'y', 8, 0.12)
+        for _ in range(8):
+            ang = rnd.uniform(0, math.tau); rad = rnd.uniform(0.2, 1.7)
+            tr.blob((tx + math.cos(ang) * rad, hgt * rnd.uniform(0.66, 1.0), tz + math.sin(ang) * rad), rnd.uniform(1.0, 1.7),
                     M[rnd.choice(['Leaf1', 'Leaf2', 'Leaf3', 'Leaf4'])], rnd)
     tr.build('trees')
     tr = MB()

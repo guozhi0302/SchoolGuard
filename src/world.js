@@ -16,12 +16,17 @@ export const CAM_LOOK = new THREE.Vector3(0.2, 0.6, -3.5);
 camera.position.copy(CAM_BASE);
 camera.lookAt(CAM_LOOK);
 
+export const camOpt = { fov: 0 };
+// 玻璃大樓 (誠愛樓北側高樓)：主選單與第 1~5 關的鏡頭在它的範圍內 (後方)，會擋住警衛，這些關卡不顯示
+const towerMeshes = [];
+export function setTower(v) { towerMeshes.forEach((o) => { o.visible = v; }); }
 export function resize() {
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   // 窄螢幕時拉大 FOV 以維持左右視野
-  camera.fov = w / h < 1.5 ? Math.min(82, 50 + (1.5 - w / h) * 32) : 50;
+  const base = camOpt.fov || 50;   // 交通迷等關卡可指定基準 FOV
+  camera.fov = w / h < 1.5 ? Math.min(Math.max(82, base), base + (1.5 - w / h) * 32) : base;
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
@@ -31,19 +36,22 @@ resize();
 export const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x6a6258, 1.1);
 scene.add(hemi);
 export const sun = new THREE.DirectionalLight(0xfff1d6, 3.4);
-sun.position.set(9, 18, 10);
-sun.target.position.set(0, 0, 0);
+// 陰影範圍要涵蓋整個校園路線 (校門 → 校園深處 x≈-30、z≈+12) 與近側馬路；中心放在場景中央偏左，而不是原點
+const SHADOW_C = new THREE.Vector3(-9, 0, -6), SHADOW_R = 27;
+sun.position.set(SHADOW_C.x + 9, 18, SHADOW_C.z + 10);
+sun.target.position.copy(SHADOW_C);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 });
+const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // 手機：貼圖小一點省效能
+sun.shadow.mapSize.set(coarse ? 2048 : 4096, coarse ? 2048 : 4096);
+Object.assign(sun.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 90 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
 
 // 接收車輛/警衛影子的透明地板
-const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.38, depthWrite: false }));
+const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShadowMaterial({ opacity: 0.38, depthWrite: false }));
 shadowPlane.rotation.x = -Math.PI / 2;
-shadowPlane.position.set(0, 0.095, 0);
+shadowPlane.position.set(SHADOW_C.x, 0.095, SHADOW_C.z);
 shadowPlane.renderOrder = 1;
 shadowPlane.receiveShadow = true;
 scene.add(shadowPlane);
@@ -67,9 +75,9 @@ void main(){
   gl_FragColor = vec4(0.02, 0.05, 0.15, s * uStrength);
 }`,
 });
-const overlay = new THREE.Mesh(new THREE.PlaneGeometry(36, 40), overlayMat);
+const overlay = new THREE.Mesh(new THREE.PlaneGeometry(74, 40), overlayMat);
 overlay.rotation.x = -Math.PI / 2;
-overlay.position.set(0, 0.1, -2);
+overlay.position.set(-13, 0.1, -2);   // 涵蓋 x∈[-50,24]：校園左側深處的地面與草地也有雲影
 overlay.renderOrder = 2;
 scene.add(overlay);
 
@@ -211,6 +219,7 @@ export function setupScene(root) {
     } else {
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       ms.forEach((m) => {
+        if (m.name === 'GlassDark' || m.name === 'TowerBand') towerMeshes.push(o);
         if (m.name === 'GlassTeal' || m.name === 'GlassDark') { m.metalness = 0.5; m.roughness = 0.12; m.envMapIntensity = 1; }
       });
     }

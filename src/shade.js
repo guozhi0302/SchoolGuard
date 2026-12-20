@@ -10,7 +10,7 @@ const CLOUD_DEF = [
   { x0: -16, z0: -13, rx: 4.5, rz: 3.5, vx: 0.8, vz: 0.1 },
 ];
 export const clouds = CLOUD_DEF.map((c) => ({ ...c, x: c.x0, z: c.z0 }));
-export const WRAP = 34;
+export const WRAP = 46;     // 雲影在 x∈[-46,46] 之間循環 (涵蓋左側校園深處)
 
 export function updateClouds(t) {
   for (const c of clouds) {
