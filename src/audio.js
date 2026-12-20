@@ -37,11 +37,14 @@ const TRAIN = {
     horn: [[660, 0.18, 0], [880, 0.18, 0.26], [660, 0.18, 0.62], [880, 0.35, 0.88]], hornWave: 'square', hornG: 0.04 },
 };
 let noiseBuf = null;
+function trim(b, len) { const o = ctx.createBuffer(1, len, ctx.sampleRate); o.getChannelData(0).set(b.getChannelData(0).subarray(0, len)); return o; }
 function getNoise() {
   if (noiseBuf || !ctx) return noiseBuf;
   const n = ctx.sampleRate * 2, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  return (noiseBuf = b);
+  const xf = Math.floor(ctx.sampleRate * 0.05);          // 結尾 50 ms 與開頭做等功率交叉淡化 → 循環接縫不會有「啪」的一聲
+  for (let i = 0; i < xf; i++) { const t = i / xf, a = Math.cos(t * Math.PI / 2), c = Math.sin(t * Math.PI / 2); d[n - xf + i] = d[n - xf + i] * a + d[i] * c; }
+  return (noiseBuf = b.length > 0 ? trim(b, n - xf) : b);
 }
 const voices = [];
 function makeVoice(kind) {
@@ -103,21 +106,23 @@ export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   const near = 2.6 / (1 + (d / 28) * (d / 28));               // 越近越大聲，遠處漸弱
   const fadeIn = Math.pow(Math.min(1, Math.max(0, (118 - d) / 58)), 3);   // 列車剛出現時 (d≈105~118) 幾乎無聲，駛近過程中音量漸漸變大
   if (vo.born === undefined) vo.born = now;
-  const amp = near * fadeIn * Math.min(1, (now - vo.born) / 1.2);   // 另外保險：新聲音節點前 1.2 秒也從 0 慢慢升起，避免啟動時的爆音
+  const amp = near * fadeIn * Math.min(1, (now - vo.born) / 2.0);   // 另外保險：新聲音節點前 2 秒也從 0 慢慢升起，避免啟動時的爆音
   const vr = dir * v * (x / Math.max(d, 1)) * -1;            // 朝警衛接近時為正 → 都卜勒：接近音調偏高、遠離偏低
   const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
+  const first = !vo.init; vo.init = true;                      // 第一次更新：參數直接設到目標值 (不從預設值「掃」過去，否則會有由低到高的啪聲)
+  const ap = (prm, val, tc) => { if (first) { prm.cancelScheduledValues(now); prm.setValueAtTime(val, now); } else prm.setTargetAtTime(val, now, tc); };
   vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.45, now, 0.12);
   vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
-  if (vo.pan) vo.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, x / 45)), now, 0.1);
   const sp = Math.min(1, v / 26);
-  vo.whoosh.gn.gain.setTargetAtTime(P.whooshG * (0.35 + 0.9 * sp), now, 0.1);
-  vo.whoosh.fl.frequency.setTargetAtTime(P.whooshF * dop, now, 0.1);
-  vo.rumble.fl.frequency.setTargetAtTime(P.rumbleF * (0.8 + 0.5 * sp), now, 0.1);
-  if (vo.whine) vo.whine.o.frequency.setTargetAtTime((P.whineBase + P.whineK * v) * dop, now, 0.1);
-  if (vo.hum) vo.hum.o.frequency.setTargetAtTime(P.hum * (0.85 + 0.3 * sp) * dop, now, 0.1);
+  if (vo.pan) ap(vo.pan.pan, Math.max(-1, Math.min(1, x / 45)), 0.1);
+  ap(vo.whoosh.gn.gain, P.whooshG * (0.35 + 0.9 * sp), 0.1);
+  ap(vo.whoosh.fl.frequency, P.whooshF * dop, 0.1);
+  ap(vo.rumble.fl.frequency, P.rumbleF * (0.8 + 0.5 * sp), 0.1);
+  if (vo.whine) ap(vo.whine.o.frequency, (P.whineBase + P.whineK * v) * dop, 0.1);
+  if (vo.hum) ap(vo.hum.o.frequency, P.hum * (0.85 + 0.3 * sp) * dop, 0.1);
   // 過軌道接縫的「喀噠、喀噠」：每隔一節車廂的長度出現一組 (前後轉向架各一下)
   vo.clackAcc += v * dt;
-  if (vo.clackAcc >= P.clackSp) { vo.clackAcc -= P.clackSp; clack(vo, 1); setTimeout(() => { if (ctx && !muted) clack(vo, 0.8); }, 120); }
+  if (vo.clackAcc >= P.clackSp) { vo.clackAcc -= P.clackSp; if (now - vo.born < 2) return; clack(vo, 1); setTimeout(() => { if (ctx && !muted) clack(vo, 0.8); }, 120); }
 }
 /** 列車駛離後釋放該軌道的聲音節點 */
 export function trainSoundStop(slot) {
