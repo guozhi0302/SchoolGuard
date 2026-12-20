@@ -28,7 +28,9 @@
   #hpState.shade { color:#9ee6b4; }
   @keyframes pulse { to { filter:brightness(1.5); } }
   #rules { position:absolute; right:14px; top:14px; padding:10px 14px; font-size:13px; line-height:1.6; max-width:270px; }
-  #rules h4 { margin:0 0 4px; font-size:13px; color:#ffd36b; }
+  #rules { pointer-events:auto; }
+  #rules h4 { cursor:pointer; user-select:none; margin:0 0 4px; font-size:13px; color:#ffd36b; }
+  #rules.shut #rulesBody { display:none; } #rules.shut h4 { margin:0; } #rules.shut #rulesArrow { display:inline-block; transform:rotate(-90deg); }
   #rules .ok { color:#7ee2a0; } #rules .no { color:#ff9a90; }
   #msg { position:absolute; left:50%; top:96px; transform:translateX(-50%); max-width:min(720px,88vw); padding:12px 18px;
     font-size:17px; line-height:1.6; text-align:center; border-color:rgba(255,211,107,.6); }
@@ -127,10 +129,12 @@
     <div id="hpState"></div>
   </div>
   <div id="rules" class="panel">
-    <h4>放行規則</h4>
+    <h4 id="rulesHead">放行規則 <span id="rulesArrow">▾</span></h4>
+    <div id="rulesBody">
     <div class="ok">✔ 綠色 · 115年度 · 汽車證</div>
     <div class="no">✘ 未貼證　✘ 過期(114)<br>✘ 機車專用　✘ 藍色訪客證</div>
     <div style="margin-top:4px;color:#9fb2c6;font-size:12px">證貼在擋風玻璃<b>左側</b>(駕駛側)</div>
+    </div>
   </div>
   <div id="msg" class="panel hidden"></div>
   <div id="prompt" class="panel"></div>
