@@ -7,8 +7,11 @@ import ROUTE from './route.json';
 // 以弧長 s 參數化；兩條路線的 s 在校門口對齊 (S_ARC1)，所以排隊邏輯只看 s 即可。
 // yaw 定義：車頭方向 = (sin yaw, cos yaw)；three.js 的 rotation.y 直接使用。
 export const GATE_Z = -17;          // 路線在此與校園路線 (route.json) 銜接 (車輛過了路緣 z=-22 後才轉完彎)
-export const STREET_Z = [-23.5, -29.0];   // 兩個方向在馬路上的行車線 z (路線0 往 +x、路線1 往 -x)
-export const R_TURN = STREET_Z.map((z) => Math.abs(z - GATE_Z));   // 路線0 走近側外線道 (右轉半徑 6.5)、路線1 走遠側內線道 (左轉半徑 12)；每線道約 2.5 m：近側 -23.5/-26.0、遠側 -29.0/-31.5，雙黃線 z=-27.5
+export const LANE_W = 3.2;                                   // 每線道寬 (m)
+export const LANE_Z = [-22 - LANE_W * 0.5, -22 - LANE_W * 1.5, -22 - LANE_W * 2.5, -22 - LANE_W * 3.5];   // 四條線道中心 z：近側外/內 (往 +x)、遠側內/外 (往 -x) = -23.6/-26.8/-30.0/-33.2
+export const STREET_Z = [LANE_Z[0], LANE_Z[2]];   // 兩個方向在馬路上的行車線 z (路線0 往 +x、路線1 往 -x)
+export const TURN_END_Z = -14;      // 右轉進場的轉彎在 z=-14 才轉完 (轉彎長度拉長 → 曲率更小)；左轉進場在 GATE_Z 轉完後直行到這裡，兩條路線以 z=-14 對齊 s
+export const R_TURN = [Math.abs(STREET_Z[0] - TURN_END_Z), Math.abs(STREET_Z[1] - GATE_Z)];   // 路線0 走近側外線道 (右轉半徑 6.5)、路線1 走遠側內線道 (左轉半徑 12)；每線道約 2.5 m：近側 -23.5/-26.0、遠側 -29.0/-31.5，雙黃線 z=-27.5
 // 左轉弧為橢圓：在路口內 (過了斑馬線後) 才開始轉，不在雙黃線外就切過去
 export const AX_IN_LEFT = 9.5;      // 進校門左轉：從 x=9.5 開始轉 (右斑馬線 x=10~13 之內不轉)
 export const AX_IN_RIGHT = 11.2;    // 進校門右轉：車輛中心一過斑馬線路口側邊緣 (x=-11.1) 就開始轉
@@ -46,10 +49,10 @@ function build() {
       const ax = AX_IN_RIGHT;   // 橢圓弧：提早開始轉彎、弧度和緩，不是接近直角
       for (let x = -START_X; x < -ax; x += 0.5) push(x, STREET_Z[0], Math.PI / 2);
       sArc0 = acc;
-      // 曲率連續的轉彎 (起迄點曲率皆為 0，不會有「直角」感)
-      const cv = smoothTurn(ax, R, 90);
-      push(-ax, GATE_Z - R, Math.PI / 2);
-      for (const q of cv) push(-ax + q.x, GATE_Z - R + q.z, q.yaw);
+      // 曲率連續的轉彎 (起迄點曲率皆為 0，不會有「直角」感)：自 (-ax, 車道中心) 轉到 (0, TURN_END_Z) 朝 +z
+      const cv = smoothTurn(ax, R, 120);
+      push(-ax, STREET_Z[0], Math.PI / 2);
+      for (const q of cv) push(-ax + q.x, STREET_Z[0] + q.z, q.yaw);
     } else {         // 往 -x，左轉：圓心 (R, GATE_Z)
       const ax = AX_IN_LEFT;
       for (let x = START_X; x > ax; x -= 0.5) push(x, STREET_Z[1], -Math.PI / 2);
@@ -59,25 +62,31 @@ function build() {
     sArc1 = acc;
     raws.push({ pts, sArc0, sArc1, push, getAcc: () => acc });
   }
-  // 兩條路線在校門口對齊：整體平移 s
-  const G = Math.max(raws[0].sArc1, raws[1].sArc1);
-  const routes = raws.map((q) => {
-    const shift = G - q.sArc1;
-    q.pts.forEach((p) => { p.s += shift; });
-    return { pts: q.pts, sArc0: q.sArc0 + shift, sArc1: G, push: q.push, getAcc: q.getAcc, shift };
-  });
-  // 共同的校園內路線 (route.json)：從校門口 (0,-22) 直行後向左下彎，最後沿末端方向駛出
-  for (const q of routes) {
+  // 共同的校園內路線 (route.json)：從校門口 (0,-17) 直行後向左下彎，最後沿末端方向駛出 (路線 0 的右轉彎已在 z=TURN_END_Z 轉完，只接其後的點)
+  const sAt = [];
+  for (const q of raws) {
     let acc = q.pts[q.pts.length - 1].s;
+    const zEnd = q === raws[0] ? TURN_END_Z : -1e9;
     const add = (x, z, yaw) => { const p = q.pts[q.pts.length - 1]; acc += Math.hypot(x - p.x, z - p.z); q.pts.push({ x, z, yaw, s: acc }); };
+    let sMark = q === raws[0] ? acc : null;
     for (let i = 1; i < ROUTE.pts.length; i++) {
       const [x, z] = ROUTE.pts[i], [px, pz] = ROUTE.pts[i - 1];
+      if (z <= zEnd + 1e-6) continue;
       add(x, z, Math.atan2(x - px, z - pz));
+      if (sMark === null && z >= TURN_END_Z - 1e-6) sMark = acc;
     }
     const last = q.pts[q.pts.length - 1];
     for (let d = 0.5; d <= 40; d += 0.5) add(last.x + Math.sin(last.yaw) * d, last.z + Math.cos(last.yaw) * d, last.yaw);
-    q.end = acc;
+    q.end = acc; sAt.push(sMark);
   }
+  // 兩條路線在 z=TURN_END_Z 對齊 s (= 「校門口」S_ARC1)：整體平移 s
+  const G = Math.max(sAt[0], sAt[1]);
+  const routes = raws.map((q, i) => {
+    const shift = G - sAt[i];
+    q.pts.forEach((p) => { p.s += shift; });
+    q.end += shift;
+    return { pts: q.pts, sArc0: q.sArc0 + shift, sArc1: G, push: q.push, getAcc: q.getAcc, shift, end: q.end };
+  });
   return { routes, G };
 }
 const { routes, G } = build();
@@ -86,7 +95,9 @@ const { routes, G } = build();
 //   路線 2：右轉 → 馬路上往 +x (近側車道)；路線 3：左轉 → 馬路上往 -x (遠側車道)
 export const EXIT_X = 3.1;
 function buildExits() {
-  const base = routes[0].pts.filter((p) => p.s >= G).map((p) => [p.x, p.z]);   // 校門口 → 校園深處
+  const base = ROUTE.pts.map((p) => [p[0], p[1]]);   // 校門口 → 校園深處 (含末端延伸)
+  { const [lx, lz] = base[base.length - 1], [px, pz] = base[base.length - 2], yaw = Math.atan2(lx - px, lz - pz);
+    for (let d = 0.5; d <= 40; d += 0.5) base.push([lx + Math.sin(yaw) * d, lz + Math.cos(yaw) * d]); }
   const rev = base.slice().reverse();
   const lane = rev.map((p, i) => {          // 沿行進方向偏到右側 (行進方向 -z 時 = +x)
     const a = rev[Math.max(0, i - 1)], b = rev[Math.min(rev.length - 1, i + 1)];
@@ -185,8 +196,8 @@ export const S_ARC0 = routes.map((q) => q.sArc0);   // 各路線轉彎開始的�
 export const S_END = routes[0].end;
 /** 路線 0 / 6 (右轉進校門) 含車輛橫向偏移 off 的轉彎曲線：直接把偏移算進曲線，終點 (off, GATE_Z) 朝 +z，轉彎中不再有橫向修正 */
 export function inRightCurve(off) {
-  const R = R_TURN[0], cv = smoothTurn(AX_IN_RIGHT + off, R, 90), a = { x: -AX_IN_RIGHT, z: GATE_Z - R, yaw: Math.PI / 2 };
-  return [a, ...cv.map((q) => ({ x: -AX_IN_RIGHT + q.x, z: GATE_Z - R + q.z, yaw: q.yaw }))];
+  const R = R_TURN[0], cv = smoothTurn(AX_IN_RIGHT + off, R, 120), a = { x: -AX_IN_RIGHT, z: STREET_Z[0], yaw: Math.PI / 2 };
+  return [a, ...cv.map((q) => ({ x: -AX_IN_RIGHT + q.x, z: STREET_Z[0] + q.z, yaw: q.yaw }))];
 }
 export function curvePose(cv, u, out) {
   const n = cv.length - 1, f = Math.min(Math.max(u, 0), 1) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, a = cv[i], b = cv[i + 1];

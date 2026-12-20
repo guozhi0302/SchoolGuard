@@ -5,7 +5,7 @@ import * as W from './world.js';
 import { drawSticker, CURRENT_YEAR, stickerLabel } from './sticker.js';
 import { sfx, initAudio, toggleMute } from './audio.js';
 import { shade, shadeAt, updateClouds } from './shade.js';
-import { GATE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY } from './path.js';
+import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY } from './path.js';
 
 const $ = (id) => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -92,10 +92,10 @@ function initSignals() {
   const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 6.4, 10), pole); pm.position.set(-11.1, 3.2, -21.4); sigGroup.add(pm);
   bar(-11.1, 6.15, -21.4, -3.7, 6.15, -21.4);
   makeSigHead(sigGroup, -4.1, 5.88, -21.4, [0, 1], 0, true);
-  bar(-11.1, 6.15, -21.4, -11.1, 6.15, -24.8); makeSigHead(sigGroup, -11.1, 5.88, -24.8, [-1, 0], 1, true);
+  bar(-11.1, 6.15, -21.4, -11.1, 6.15, -25.2); makeSigHead(sigGroup, -11.1, 5.88, -25.2, [-1, 0], 1, true);
   // 對側燈桿 (x=10.5,z=-33.8，原本就有)：原橫桿的燈箱朝學校，再往馬路方向 (-x 線道上方) 長出橫桿，燈箱朝 +x 迎向由右來車 (B)
-  makeSigHead(sigGroup, 3.5, 5.88, -33.75, [0, 1], 0, true);
-  bar(10.5, 6.15, -33.8, 10.5, 6.15, -30.6); makeSigHead(sigGroup, 10.5, 5.88, -30.6, [1, 0], -1, true);
+  makeSigHead(sigGroup, 3.5, 5.88, -35.35, [0, 1], 0, true);
+  bar(10.5, 6.15, -35.4, 10.5, 6.15, -31.9); makeSigHead(sigGroup, 10.5, 5.88, -31.9, [1, 0], -1, true);
   W.scene.add(sigGroup);
 }
 function updateSignals(dt) {
@@ -333,7 +333,7 @@ function updateTraffic(dt) {
   const busy = !!level?.free;   // 交通迷：四條線道都有車流 (靠右行駛：+x 走近側兩線、-x 走遠側兩線)
   if (trafficTimer <= 0 && traffic.length < (busy ? 16 : 7)) {
     trafficTimer = busy ? rand(2.0, 4.2) : rand(1.6, 4.5);
-    const laneSel = busy ? pick([[-23.5, 1], [-26.0, 1], [-29.0, -1], [-31.5, -1]]) : pick([[-31.5, -1]]);   // 一般關卡只走遠側外線道 (內線道是進校門左轉/出校門左轉的車道)
+    const laneSel = busy ? pick([[LANE_Z[0], 1], [LANE_Z[1], 1], [LANE_Z[2], -1], [LANE_Z[3], -1]]) : pick([[LANE_Z[3], -1]]);   // 一般關卡只走遠側外線道 (內線道是進校門左轉/出校門左轉的車道)
     const dir = laneSel[1];
     // 出生點前方要有足夠空位，避免與同車道上的車重疊
     if (traffic.some((q) => q.root.position.z === laneSel[0] && Math.abs(q.root.position.x + dir * 75) < 14)) { trafficTimer = 0.4; return; }
@@ -937,15 +937,15 @@ function trafficLimitS(c) {
   return lim;
 }
 
-// 出校門的車要先讓馬路車流：右轉要併入 z=-23.5 線道 (前方 14 m ~ 後方 22 m 有車就等)，左轉要橫越近側兩線道並併入 z=-39 線道
+// 出校門的車要先讓馬路車流：右轉要併入近側外線道 (LANE_Z[0]) (前方 14 m ~ 後方 22 m 有車就等)，左轉要橫越近側兩線道並併入 z=-39 線道
 function exitMustYield(c) {
   for (const q of traffic) {
     if (q.wait) continue;   // 在停止線前等紅燈的車不算
     const px = q.root.position.x, pz = q.root.position.z;
     if (q.vc < 2 && px < (c.route === 2 || c.route === 4 ? -5 : -14)) continue;   // 離出校車的路線還很遠、又在龜速爬行的車：不算 (出校車會先到)
-    if (c.route === 2 || c.route === 4) { if (pz === -23.5 && px > -17 && px < 5) return true; }   // 右轉：只看左側來車 (外側車道)，沒車就直接轉
-    else if ((pz === -23.5 || pz === -26) && px > -22 && px < 8) return true;
-    else if (pz === -29 && px > -6 && px < 20) return true;
+    if (c.route === 2 || c.route === 4) { if (pz === LANE_Z[0] && px > -17 && px < 5) return true; }   // 右轉：只看左側來車 (外側車道)，沒車就直接轉
+    else if ((pz === LANE_Z[0] || pz === LANE_Z[1]) && px > -22 && px < 8) return true;
+    else if (pz === LANE_Z[2] && px > -6 && px < 20) return true;
   }
   return false;
 }
@@ -957,7 +957,7 @@ const campusExitNearMerge = (info) => cars.some((o) => o.state === 'exiting' && 
 
 // 進場車正在校門口轉彎、會與出校車道交會 (交通迷：只有從右邊左轉進來、橫越出校車道的車才算；排在警衛亭前等的車不算)
 function inBusyNow() {
-  return cars.some((x) => x.state !== 'exiting' && x.s + x.L / 2 >= S_ARC0[x.route] - 1 && x.s <= S_ARC1 + 9 && (!level.free || (x.x > -0.8 && x.z < -12 && x.z > -27)));
+  return cars.some((x) => x.state !== 'exiting' && x.s + x.L / 2 >= S_ARC0[x.route] - 1 && x.s <= S_ARC1 + 9 && (!level.free || (x.x > -0.8 && x.z < -12 && x.z > -28.4)));
 }
 function updateCars(dt) {
   updateBarrier(dt);
@@ -1266,8 +1266,8 @@ function updateHud(dt = 0.016) {
 }
 
 // ---- 高架橋上偶爾駛過的列車 (純裝飾)：雙向雙軌，各自獨立排程，兩個方向可以交會
-//   台鐵靠左行駛：往 +x 的列車走遠側軌 (z=-50.2)，往 -x 的列車走近側軌 (z=-46.2)；兩軌中心距 4.0 m、車體寬 2.9 m
-const TRAIN_SLOTS = [{ dir: 1, z: -50.2 }, { dir: -1, z: -46.2 }].map((q, i) => ({ ...q, set: null, cur: null, t: 4 + i * 7 + Math.random() * 10, x: 0, v: 24 }));
+//   台鐵靠左行駛：往 +x 的列車走遠側軌 (z=-51.8)，往 -x 的列車走近側軌 (z=-47.8)；兩軌中心距 4.0 m、車體寬 2.9 m
+const TRAIN_SLOTS = [{ dir: 1, z: -51.8 }, { dir: -1, z: -47.8 }].map((q, i) => ({ ...q, set: null, cur: null, t: 4 + i * 7 + Math.random() * 10, x: 0, v: 24 }));
 function updateTrain(dt) {
   for (const sl of TRAIN_SLOTS) {
     if (!sl.set) { sl.set = makeTrains(); W.scene.add(sl.set.emu, sl.set.chu, sl.set.ptd); }
