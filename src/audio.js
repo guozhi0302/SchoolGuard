@@ -87,7 +87,7 @@ function makeVoice(kind) {
 function killVoice(v) {
   try { v.srcs.forEach((s) => s.stop()); v.oscs.forEach((q) => q.o.stop()); v.master.disconnect(); } catch (e) { /* ignore */ }
 }
-const CLACK_K = 1.1 / 0.9;   // 「喀噠」相對於其他列車音效：整體 −10% 之後，喀噠再補回到比先前大 10%
+const CLACK_K = 1.1 / 0.9 / 0.8;   // 「喀噠」維持原本的實際音量：其他音效整體再降 20% (master 0.2835→0.2268)，喀噠就補回 1/0.8
 function clack(v, amp) {
   amp *= CLACK_K;   // 一次「喀噠」：輪子過軌道接縫 = 短促的濾波雜訊 (金屬敲擊) + 低頻「咚」(車體震動)
   const t0 = ctx.currentTime, P = v.P, nb = getNoise();
@@ -127,7 +127,7 @@ export function trainSound(slot, kind, x, z, dir, v, dt = 0.0167, len = 0) {
   const dop = 1 / (1 - Math.max(-1, Math.min(1, vr / 90)) * 0.12);   // (誇張一點讓差異聽得出來)
   const first = !vo.init; vo.init = true;                      // 第一次更新：參數直接設到目標值 (不從預設值「掃」過去，否則會有由低到高的啪聲)
   const ap = (prm, val, tc) => { if (first) { prm.cancelScheduledValues(now); prm.setValueAtTime(val, now); } else prm.setTargetAtTime(val, now, tc); };
-  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.2835, now, 0.12);
+  vo.master.gain.cancelScheduledValues(now); vo.master.gain.setTargetAtTime(Math.min(1, amp) * 0.2268, now, 0.12);
   vo.master.gain.setTargetAtTime(0, now + 0.3, 0.1);          // 若 0.3 秒內沒有新的更新，就淡出
   const sp = Math.min(1, v / 26);
   if (vo.pan) ap(vo.pan.pan, Math.max(-1, Math.min(1, x / 45)), 0.1);
