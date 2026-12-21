@@ -911,6 +911,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Space' && !e.repeat) { initAudio(); zoomHeld = true; }   // 長按的重複事件不算：放行/拒絕後要重新按一次才會再看
   }
 });
+// iOS Safari 會忽略 viewport 的 user-scalable=no：兩指縮放 (pinch) 要用 gesture 事件與多點觸控擋掉
+['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+['touchstart', 'touchmove'].forEach((n) => document.addEventListener(n, (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false }));
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 window.addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'Space') zoomHeld = false; });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; zoomHeld = false; });
 $('btnPass').addEventListener('click', () => decide(true));
