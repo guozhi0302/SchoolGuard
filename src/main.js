@@ -132,7 +132,7 @@ const LEVELS = [
   { id: 7, staff: 0.18, name: '第七關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：不用曬太陽，進場車道有<b>擋桿</b>，按「放行」才會升起；不耐煩的駕駛也衝不進來。<br>改善動線、改善工作環境' },
   { id: 8, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
-    desc: '沒有任務，放鬆欣賞就好。<br>鏡頭來到<b>高樓層</b>，進校門的車<b>自動通過</b>，<br>馬路上的車流與高架橋上的列車川流不息。<br>按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
+    desc: '沒有任務，放鬆欣賞就好。<br>鏡頭來到<b>高樓層</b>，進校門的車<b>自動通過</b>，<br>馬路上的車流與高架橋上的列車川流不息。<br>按 <kbd>N</kbd> 切換日夜，<kbd>P</kbd> 或 <kbd>Esc</kbd> 暫停並回主選單。' },
 ];
 const BOOTH_GUARD = { x: -0.25 + BOOTH_DX, z: -0.6 + BOOTH_DZ, y: 0.23 };   // 第六關警衛在警衛室裡的位置
 const EXBAR_Z = 1.5 + BOOTH_DZ;                   // 出場側擋桿 z (出場車經過時自動升起)
@@ -268,15 +268,16 @@ function makeCarObject(type, color, kind, glare = false) {
     });
     if (!glareMesh) gm.dispose();
   }
-  if (level.env === 'night') {   // 夜間：車頭燈光暈
+  const heads = [];
+  if (level.env === 'night' || level.free) {   // 夜間：車頭燈光暈 (川流不息可切換日夜，所以一律建立、依日夜顯示)
     const hm = new THREE.SpriteMaterial({ map: HEAD_TEX(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0.95 });
     own.push(hm);
     const mt = A.meta[type];
-    for (const sx of [-1, 1]) { const sp = new THREE.Sprite(hm); sp.scale.set(1.1, 1.1, 1); sp.position.set(sx * mt.W * 0.32, 0.62, mt.L / 2 + 0.05); root.add(sp); }
+    for (const sx of [-1, 1]) { const sp = new THREE.Sprite(hm); sp.scale.set(1.1, 1.1, 1); sp.position.set(sx * mt.W * 0.32, 0.62, mt.L / 2 + 0.05); sp.visible = level.env === 'night' || freeNight; root.add(sp); heads.push(sp); }
   }
   const wheels = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].map((n) => inst.getObjectByName(n)).filter(Boolean);
   const meta = A.meta[type];
-  return { root, wheels, meta, own, sticker, glareMesh };
+  return { root, wheels, meta, own, sticker, glareMesh, heads };
 }
 
 function disposeCarObject(c) {
@@ -835,8 +836,14 @@ function drawZoom(c, tms = 0) {
 }
 
 // ---------------------------------------------------------------- 流程
+let freeNight = false;   // 川流不息：目前是否為夜晚
+function setFreeNight(v) {
+  freeNight = v; W.setEnv(v ? 'night' : 'sun');
+  cars.forEach((c) => c.heads && c.heads.forEach((h) => { h.visible = v; }));
+  $('btnDN').textContent = v ? '☀ 切換白天' : '🌙 切換夜晚';
+}
 function applyLevelEnv() {
-  W.setEnv(level.env);
+  W.setEnv(level.free && freeNight ? 'night' : level.env);
   shade.mode = level.shade;
   W.overlayMat.uniforms.uMode.value = { none: 0, static: 1, clouds: 2 }[level.shade];
   updateClouds(0); W.syncClouds();
@@ -901,6 +908,7 @@ function toMenu() {
 
 function startLevel(id) {
   level = LEVELS[id];
+  freeNight = false;
   resetCarsAndState();
   applyLevelEnv();
   phase = 'intro';
@@ -917,6 +925,7 @@ function startLevel(id) {
     rp.addEventListener('click', () => rp.classList.toggle('shut'));   // 整個規則框都可點，點一下收折/展開
   }
   document.body.classList.toggle('free', !!level.free);
+  $('btnDN').textContent = '🌙 切換夜晚';
   $('rulesStaff').classList.toggle('hidden', !level.staff);
   $('ownSchool').textContent = OWN_SCHOOL + '／附設醫院';
   $('ruleOk').innerHTML = `✔ 綠色 · ${CURRENT_YEAR}年度 · 汽車證`; $('ruleNo').innerHTML = `✘ 未貼證　✘ 過期(${CURRENT_YEAR - 1})<br>✘ 機車專用　✘ 藍色訪客證`;
@@ -931,6 +940,7 @@ function startLevel(id) {
   showScreen(`<div class="card"><h2>${level.name}</h2>${body}
     <div class="row"><button class="btn go" id="bGo">開始 <kbd>Enter</kbd></button><button class="btn alt" id="bBack">回主選單</button></div></div>`);
   $('bGo').onclick = beginPlay;
+  $('btnDN').onclick = () => { if (phase === 'play' && level.free) { sfx.click(); setFreeNight(!freeNight); } };
   $('bBack').onclick = () => { sfx.click(); toMenu(); };
 }
 
@@ -1059,6 +1069,7 @@ window.addEventListener('keydown', (e) => {
     else if (phase === 'result') { const b = $('bNext'); if (b) b.click(); }
   }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'KeyN' && level?.free && phase === 'play') setFreeNight(!freeNight);
   if (phase === 'play') {
     if (e.code === 'KeyJ') { initAudio(); decide(true); }
     if (e.code === 'KeyK') { initAudio(); decide(false); }
@@ -1473,6 +1484,13 @@ function updateTrain(dt) {
     sl.x += sl.dir * sl.v * dt;
     if (Math.abs(sl.x) > 105 + sl.cur.userData.len / 2 + 2 && Math.sign(sl.x) === sl.dir) { sl.cur.visible = false; sl.cur = null; sl.t = 12 + Math.random() * 25; trainSoundStop(si); continue; }
     sl.cur.position.set(sl.x, 7.0, sl.z);   // 軌面 y=7.0
+    {  // 夜間：行進方向的前端亮頭燈、後端亮紅色尾燈
+      const nt = level?.env === 'night' || (level?.free && freeNight), ends = sl.cur.userData.ends, wm = sl.cur.userData.winMat;
+    if (wm) { wm.emissive.set(nt ? '#ffd48a' : '#000000'); wm.emissiveIntensity = nt ? 1.15 : 0; }  // 夜間車窗透出燈光
+         
+      if (ends) { const lead = sl.dir * (sl.cur.rotation.y ? -1 : 1);
+        for (const e of [1, -1]) { ends[e].head.forEach((h) => { h.visible = nt && e === lead; }); ends[e].tail.forEach((t) => { t.visible = nt && e !== lead; }); } }
+    }
     if (dt > 0 && phase !== 'menu') trainSound(si, sl.cur === sl.set.chu ? 'chu' : sl.cur === sl.set.pyu ? 'pyu' : 'emu',   // 兩種一般電聯車共用電聯車音效；普悠瑪用自己的音效
        sl.x, sl.z, sl.dir, sl.v, dt, sl.cur.userData.len);
   }
@@ -1580,7 +1598,7 @@ function updateGuardPaused() { /* 暫停: 畫面凍結 */ }
 window.__game = {
   W, SIG, sigState, sigInfo, get exitBarrierOpen() { return exitBarrier.open; }, exitMustYield, get inBusyDbg() { return inBusyNow(); }, spawn: (spec) => spawnLaneCar(spec),
   get phase() { return phase; }, S, guard, get lane() { return lane; }, spawnTrain() { if (!train) updateTrain(0); trainT = 0; },
-  get train() { return train; },
+  get train() { return train; }, get slots() { return TRAIN_SLOTS; },
   get traffic() { return traffic; }, forceTrain(slot, kind, x, v = 0.001) { const sl = TRAIN_SLOTS[slot]; updateTrain(0); if (sl.cur) { sl.cur.visible = false; sl.cur = null; } sl.t = 0; updateTrain(0); sl.cur.visible = false; sl.cur = sl.set[kind]; sl.cur.rotation.y = !sl.cur.userData.dirless && sl.dir < 0 ? Math.PI : 0; sl.cur.visible = true; sl.x = x; sl.v = v; }, get cars() { return cars; }, startLevel, beginPlay, decide, LEVELS, spawnExit: (r) => { const c = spawnExitCar(); if (r) { c.route = r; applyPose(c); } return c; },
   sim(sec) { for (let t = 0; t < sec; t += 0.05) update(0.05); },
   park(c) { c.s = c.ts; c.v = 0; applyPose(c); }, teleportGuard(x, z) { guard.x = x; guard.z = z; }, setHold(v) { zoomHeld = v; }, shadeAt, inZone,

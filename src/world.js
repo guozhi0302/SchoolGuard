@@ -141,14 +141,53 @@ export function updateSky(dt) {
 // 夜間路燈：幾盞暖色點光源照亮校門口與馬路 (只在夜間關開啟)
 const nightLamps = new THREE.Group();
 // 第 4 個數字是強度：警衛工作區域 (校門內) 的燈調暗，馬路上的燈維持
-[[-1, 5.5, 2, 12], [-8, 5.5, -10, 32], [8, 5.5, -10, 32], [-1, 5.5, -22, 50]].forEach(([x, y, z, it]) => {
+[[-1, 5.5, 2, 12], [-8, 5.5, -10, 32], [8, 5.5, -10, 32]].forEach(([x, y, z, it]) => {
   const l = new THREE.PointLight(0xffd9a0, it, 26, 1.6); l.position.set(x, y, z); nightLamps.add(l);
 });
 nightLamps.visible = false;
 scene.add(nightLamps);
 
+// 夜間馬路上的路燈：燈桿 + 懸臂 + 發光燈頭 + 光暈，只在夜間顯示 (川流不息切到夜晚、夜勤校門)
+const streetLamps = new THREE.Group();
+const lampOn = [];  // 只在夜間才亮的部分：光暈、路面補光
+let lampHeadMat = null, lampGlowMat = null;
+(() => {
+  const gc = document.createElement('canvas'); gc.width = gc.height = 128;
+  const gg = gc.getContext('2d'), gr = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,230,170,1)'); gr.addColorStop(0.25, 'rgba(255,200,120,.55)'); gr.addColorStop(1, 'rgba(255,170,80,0)');
+  gg.fillStyle = gr; gg.fillRect(0, 0, 128, 128);
+  const glowMat = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0.9 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.7, metalness: 0.4 });
+  const headMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0, toneMapped: false, fog: false }); lampHeadMat = headMat; lampGlowMat = glowMat;
+  // 固定間距 12 m：近側人行道 (z≈-20.6，燈臂往 -z 伸向馬路) 與遠側 (z≈-35.4，燈臂往 +z)，兩側錯開半個間距；近側校門口一帶 (x -9~12) 不放
+  const lamps = [];
+  for (let x = -72; x <= 72; x += 12) { if (x < -9 || x > 12) lamps.push([x, -20.6, -1]); lamps.push([x + 6, -35.4, 1]); }
+  lamps.forEach(([x, z, d]) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 6.6, 8), poleMat); pole.position.y = 3.3; g.add(pole);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 2.2), poleMat); arm.position.set(0, 6.55, d * 1.1); g.add(arm);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.8), headMat); head.position.set(0, 6.5, d * 2.2); g.add(head);
+    const glow = new THREE.Sprite(glowMat); glow.scale.set(4.2, 4.2, 1); glow.position.set(0, 6.4, d * 2.2); g.add(glow); lampOn.push(glow);
+    streetLamps.add(g);
+  });
+  // 路面補光：兩盞照亮馬路 (整體光源數量維持不多，避免手機吃力)
+  [[-40, -27], [-14, -26], [16, -28]].forEach(([x, z]) => { const l = new THREE.PointLight(0xffd9a0, 70, 24, 1.6); l.position.set(x, 6.5, z); streetLamps.add(l); lampOn.push(l); });
+})();
+// 空中花園的 5 支路燈桿 (頂端 y≈24.7)：補上燈頭與光暈，夜間才亮
+[[9.5, -9], [9.5, -1], [9.5, 6.5], [13.4, -5], [13.4, 4]].forEach(([x, z]) => {
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), lampHeadMat); head.position.set(x, 24.75, z); streetLamps.add(head);
+  const glow = new THREE.Sprite(lampGlowMat); glow.scale.set(3.4, 3.4, 1); glow.position.set(x, 24.6, z); streetLamps.add(glow); lampOn.push(glow);
+});
+lampOn.forEach((o) => { o.visible = false; });
+lampHeadMat.color.set(0x7d838c);
+scene.add(streetLamps);
+
+const winGlowMeshes = [];
 export function setEnv(kind) {
   nightLamps.visible = kind === 'night';
+  lampOn.forEach((o) => { o.visible = kind === 'night'; });
+  lampHeadMat.color.set(kind === 'night' ? 0xffe6b0 : 0x7d838c);
+  winGlowMeshes.forEach((m) => { m.visible = kind === 'night'; });
   if (kind === 'night') {
     scene.background = SKY_NIGHT;
     scene.fog = new THREE.Fog(0x0a1224, 28, 150);
@@ -246,10 +285,89 @@ export function setupScene(root) {
       o.material = new THREE.MeshBasicMaterial({ map: sign });
     } else {
       const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms[0] && ms[0].name === 'WinGreen' && o.geometry.index) addWindowGlow(o);
       ms.forEach((m) => {
         if (m.name === 'GlassDark' || m.name === 'TowerBand') towerMeshes.push(o);
         if (m.name === 'GlassTeal' || m.name === 'GlassDark') { m.metalness = 0.5; m.roughness = 0.12; m.envMapIntensity = 1; }
       });
     }
   });
+  addHouseWindows(root);
+}
+
+// 城堡建築群的窗：把 WinGreen 幾何依「位置相連」拆成一扇一扇，隨機挑約 6 成做成暖黃發光層，夜間才顯示
+function addWindowGlow(o) {
+  const g = o.geometry, pos = g.attributes.position, idx = g.index.array, key = new Map(), par = [];
+  const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  const id = new Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const k = Math.round(pos.getX(i) * 100) + ',' + Math.round(pos.getY(i) * 100) + ',' + Math.round(pos.getZ(i) * 100);
+    if (!key.has(k)) { key.set(k, par.length); par.push(par.length); }
+    id[i] = key.get(k);
+  }
+  for (let t = 0; t < idx.length; t += 3) { const a = find(id[idx[t]]), b = find(id[idx[t + 1]]), c = find(id[idx[t + 2]]); par[b] = a; par[c] = a; }
+  const lit = new Map(), out = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const r = find(id[idx[t]]);
+    if (!lit.has(r)) { const h = Math.sin(r * 12.9898 + 4.1) * 43758.5453; lit.set(r, h - Math.floor(h) < 0.6); }
+    if (lit.get(r)) out.push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  const ng = new THREE.BufferGeometry();
+  ng.setAttribute('position', pos); ng.setIndex(out);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffd58a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: false });
+  const m = new THREE.Mesh(ng, mat); m.visible = false; m.frustumCulled = false; o.add(m); winGlowMeshes.push(m);
+}
+
+// 鵝黃色房子 (Tan2) 與藍灰色圓頂房子 (TowerBlue)：原本沒有窗，補上正面與側面的窗；白天深色玻璃，夜晚隨機約 6 成亮燈
+function addHouseWindows(root) {
+  const dark = [], lit = [];
+  const quad = (arr, c, axis, w, h) => {  // c=[x,y,z] 中心；axis 'z' 正面 (朝 +z)、'x' 側面 (朝 -x)
+    const [x, y, z] = c;
+    if (axis === 'z') arr.push(x - w, y - h, z, x + w, y - h, z, x + w, y + h, z, x - w, y - h, z, x + w, y + h, z, x - w, y + h, z);
+    else arr.push(x, y - h, z - w, x, y - h, z + w, x, y + h, z + w, x, y - h, z - w, x, y + h, z + w, x, y + h, z - w);
+  };
+  const pick = (k) => { const v = Math.sin(k * 78.233 + 1.7) * 43758.5453; return v - Math.floor(v) < 0.6; };
+  let k = 0;
+  const add = (c, axis) => { quad(dark, c, axis, 0.6, 0.65); if (pick(k++)) quad(lit, c, axis, 0.5, 0.55); };
+  // 每棟：正面 (z 朝 +z)、朝 -x...+x 側面 (朝 +x，相機在較東側) 各排窗
+  const houses = [
+    { zf: -82.5, xs: [-42, -39, -36, -33, -30], xsd: -28, zs: [-89.5, -87, -84.5], ys: [2.2, 5.2, 8.2, 11.2] },   // 鵝黃色房子 Tan2
+    { zf: -81.5, xs: [-77, -74, -71], xsd: -68.5, zs: [-88.5, -86, -83.5], ys: [2.6, 5.6, 8.6, 11.6, 14.2] },     // 藍灰色圓頂房子 TowerBlue
+  ];
+  for (const h of houses) for (const y of h.ys) {
+    for (const x of h.xs) add([x, y, h.zf + 0.06], 'z');
+    for (const z of h.zs) add([h.xsd + 0.06, y, z], 'x');
+  }
+  // 城堡建築群最高的三座塔 (八角柱 B、C；菱形方塔 A)：每一面朝南/朝東西可見的牆面各開窗。tc=中心、rs=各段 [y 下限, 上限, 牆面到中心距離(邊心距)]、ys=窗列高度
+  const quadN = (arr, cx, y, cz, th, off, w, h) => {
+    const nx = Math.sin(th), nz = Math.cos(th), tx = Math.cos(th), tz = -Math.sin(th), px = cx + tx * off, pz = cz + tz * off;
+    const P = (a, b) => [px + tx * a, y + b, pz + tz * a];
+    const c = [P(-w, -h), P(w, -h), P(w, h), P(-w, h)];
+    for (const i of [0, 1, 2, 0, 2, 3]) arr.push(...c[i]);
+    return [nx, nz];
+  };
+  const towers = [
+    { c: [5, -77], segs: [[0, 6.1, 3.14], [6.1, 12.2, 2.96]], ys: [2.0, 4.6, 8.2, 10.8], faces: [-67.5, -22.5, 22.5, 67.5], offs: [0] },          // B：八角塔
+    { c: [-2.5, -90], segs: [[0, 6.5, 2.68], [6.5, 13, 2.49]], ys: [2.0, 4.6, 8.3, 11.0], faces: [-67.5, -22.5, 22.5, 67.5], offs: [0] },      // C：八角塔
+    { c: [15, -95], segs: [[0, 14.5, 2.263]], ys: [2.5, 5.8, 9.1, 12.4], faces: [-45, 45, -135, 135], offs: [-1.0, 1.0] },                      // A：菱形方塔 (最高)
+  ];
+  for (const t of towers) for (const y of t.ys) {
+    const ap = t.segs.find((g) => y >= g[0] && y <= g[1])[2] + 0.06;
+    for (const fd of t.faces) {
+      const th = fd * Math.PI / 180;
+      for (const off of t.offs) {
+        const cx = t.c[0] + Math.sin(th) * ap, cz = t.c[1] + Math.cos(th) * ap;
+        const w = t.offs.length > 1 ? 0.45 : 0.5;
+        quadN(dark, cx, y, cz, th, off, w + 0.1, 0.65); if (pick(k++)) quadN(lit, cx, y, cz, th, off, w, 0.55);
+      }
+    }
+  }
+  const grp = new THREE.Group(); grp.position.z = 15.2; root.add(grp);  // env_road 節點在 glb 裡有 z +15.2 的位移，窗戶座標沿用該節點的區域座標
+  const mk = (arr, mat, night) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = !night; grp.add(m); return m;
+  };
+  mk(dark, new THREE.MeshBasicMaterial({ color: 0x24313f, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), false);
+  const l = mk(lit, new THREE.MeshBasicMaterial({ color: 0xffd58a, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), true);
+  winGlowMeshes.push(l);
 }

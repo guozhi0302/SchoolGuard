@@ -15,6 +15,9 @@
     border:1px solid rgba(255,255,255,.35); font:600 .8em/1.6 ui-monospace,Consolas,monospace; text-align:center; }
 
   #hud { position:fixed; top:0; left:0; right:0; bottom:auto; height:var(--vvh, 100%); pointer-events:none; z-index:10; }   /* iOS Safari 底部網址列會蓋住 fixed 的底部：--vvh 由 JS 依實際可視高度設定 */
+  #btnDN { display:none; position:absolute; left:14px; top:74px; padding:8px 14px; font:inherit; font-size:14px; color:#fff; border-radius:12px; cursor:pointer; pointer-events:auto; background:var(--ui); border:1px solid var(--line); backdrop-filter:blur(4px); -webkit-tap-highlight-color:transparent; }
+  body.free #btnDN { display:block; }
+  body.touch #btnDN { left:60px; top:84px; padding:6px 10px; font-size:13px; }
   .panel { background:var(--ui); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(4px); }
   #hudL { position:absolute; left:14px; top:14px; padding:10px 14px; min-width:170px; line-height:1.55; }
   #lvlName { font-weight:700; font-size:15px; color:#ffd36b; }
@@ -126,6 +129,7 @@
     <div id="timeRow">⏱ 剩餘 <b id="timer">--</b></div>
     <div id="scoreRow">分數 <b id="score">0</b></div>
   </div>
+  <button id="btnDN" type="button">🌙 切換夜晚</button>
   <div id="hpBox" class="panel hidden">
     <div id="hpTop"><span>🌡 警衛體力</span><span id="hpNum">100</span></div>
     <div id="hpBar"><div id="hpFill"></div></div>

@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 
 const COLS = { silver: '#c3c8cd', blue: '#1b3fae', orange: '#f0902a', white: '#eef0f2', dark: '#1a222b', roof: '#8c9196', lamp: '#fff4c8',
-  chu: '#e2692a', cream: '#f2e3c4', yellow: '#f2c21b', black: '#15181c', pwhite: '#f3f4f6', pred: '#d1202a' };
+  chu: '#e2692a', cream: '#f2e3c4', yellow: '#f2c21b', black: '#15181c', win: '#1a222b', pwhite: '#f3f4f6', pred: '#d1202a' };
 const GAP = 0.45, Y0 = 0.45, W = 2.95, HW = W / 2;
 
 function mk(buckets) {
@@ -18,6 +18,7 @@ function mk(buckets) {
     const lamp = k === 'lamp';
     const m = new THREE.Mesh(mergeGeometries(buckets[k]), new THREE.MeshStandardMaterial({ color: COLS[k], roughness: k === 'silver' ? 0.45 : 0.6, metalness: k === 'silver' ? 0.35 : 0.1, emissive: lamp ? COLS.lamp : '#000', emissiveIntensity: lamp ? 0.6 : 0 }));
     m.castShadow = false; m.receiveShadow = false;
+    if (k === 'win') g.userData.winMat = m.material;
     g.add(m);
   }
   g.visible = false;
@@ -25,6 +26,25 @@ function mk(buckets) {
 }
 function boxer(buckets) {
   return (k, cx, cy, cz, sx, sy, sz) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(cx, cy, cz); (buckets[k] ||= []).push(g); };
+}
+
+// 夜間燈光：每列車兩端各有「頭燈 (暖白光暈)」與「尾燈 (紅色光暈)」，由 main.js 依行進方向與日夜切換顯示
+let GLOW_HEAD, GLOW_TAIL;
+function glowTex(r, g, b) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${r},${g},${b},1)`); gr.addColorStop(0.3, `rgba(${r},${g},${b},.5)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+function addLights(g, LEN, yHead, yTail) {
+  GLOW_HEAD ||= new THREE.SpriteMaterial({ map: glowTex(255, 240, 200), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 1 });
+  GLOW_TAIL ||= new THREE.SpriteMaterial({ map: glowTex(255, 30, 20), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 1 });
+  const ends = { 1: { head: [], tail: [] }, '-1': { head: [], tail: [] } };
+  for (const e of [1, -1]) for (const sz of [-1, 1]) {
+    const h = new THREE.Sprite(GLOW_HEAD); h.scale.set(3.4, 3.4, 1); h.position.set(e * (LEN / 2 + 0.25), Y0 + yHead, sz * 0.7); h.visible = false; g.add(h); ends[e].head.push(h);
+    const t = new THREE.Sprite(GLOW_TAIL); t.scale.set(2.3, 2.3, 1); t.position.set(e * (LEN / 2 + 0.25), Y0 + yTail, sz * 0.95); t.visible = false; g.add(t); ends[e].tail.push(t);
+  }
+  g.userData.ends = ends;
 }
 
 function makeEmu() {
@@ -41,8 +61,8 @@ function makeEmu() {
       add('white', cx, Y0 + 0.40, z, L, 0.07, 0.03);
       for (let w = 0; w < 4; w++) {
         const wx = cx - L / 2 + 2.6 + w * 4.6;
-        add('dark', wx, Y0 + 2.2, z, 1.6, 0.85, 0.03);
-        add('dark', wx + 2.3, Y0 + 2.2, z, 1.6, 0.85, 0.03);
+        add('win', wx, Y0 + 2.2, z, 1.6, 0.85, 0.03);
+        add('win', wx + 2.3, Y0 + 2.2, z, 1.6, 0.85, 0.03);
       }
     }
   }
@@ -50,11 +70,11 @@ function makeEmu() {
     const x = ex * (LEN / 2 + 0.02);
     add('blue', x, Y0 + 0.7, 0, 0.06, 1.4, W + 0.02);
     add('orange', x + ex * 0.01, Y0 + 1.15, 0, 0.07, 0.3, W * 0.92);
-    add('dark', x + ex * 0.02, Y0 + 2.35, 0, 0.06, 1.0, W * 0.8);
+    add('win', x + ex * 0.02, Y0 + 2.35, 0, 0.06, 1.0, W * 0.8);
     add('lamp', x + ex * 0.02, Y0 + 1.7, -0.55, 0.06, 0.28, 0.28);
     add('lamp', x + ex * 0.02, Y0 + 1.7, 0.55, 0.06, 0.28, 0.28);
   }
-  const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
+  const g = mk(b); addLights(g, LEN, 1.7, 1.7); g.userData.len = LEN; g.userData.dirless = true; return g;
 }
 
 function makeChukuang() {
@@ -72,7 +92,7 @@ function makeChukuang() {
     const z = sz * (HW + 0.012);
     add('chu', xl - 1.0, Y0 + 3.0, z, LL - 4.0, 0.07, 0.03);             // 米色段上的橘色細飾線
     add('chu', xl - 1.0, Y0 + 2.75, z, LL - 4.0, 0.05, 0.03);
-    add('dark', xl + LL / 2 - 1.7, Y0 + 3.0, z, 1.0, 0.85, 0.03);         // 駕駛室側窗
+    add('win', xl + LL / 2 - 1.7, Y0 + 3.0, z, 1.0, 0.85, 0.03);         // 駕駛室側窗
     add('dark', xl - 2.5, Y0 + 1.2, z, 2.2, 0.9, 0.03);                   // 散熱百葉
     add('dark', xl + 1.2, Y0 + 1.2, z, 2.2, 0.9, 0.03);
     add('yellow', xl + LL / 2 - 1.1, Y0 + 0.6, z, 2.2, 0.7, 0.03);
@@ -81,7 +101,7 @@ function makeChukuang() {
   // 前面：上方兩個小窗 + 大燈、鼻部的米色 V 形線、黃黑斜紋護欄
   const fx = xl + LL / 2 + 0.02;
   for (const sz of [-1, 1]) {
-    add('dark', fx, Y0 + 3.05, sz * 0.7, 0.06, 0.6, 1.1);                 // 兩個小窗 (橫長)
+    add('win', fx, Y0 + 3.05, sz * 0.7, 0.06, 0.6, 1.1);                 // 兩個小窗 (橫長)
     add('lamp', fx + 0.02, Y0 + 3.72, sz * 0.17, 0.06, 0.16, 0.16);       // 上方雙頭燈
     add('lamp', fx + 0.02, Y0 + 3.45, sz * 1.25, 0.06, 0.14, 0.14);       // 兩側小燈
   }
@@ -104,7 +124,7 @@ function makeChukuang() {
     for (const sz of [-1, 1]) {
       const z = sz * (HW + 0.012);
       add('chu', cx, Y0 + 1.75, z, LC, 0.07, 0.03);                        // 米色段下緣的橘色細線
-      for (let w = 0; w < 10; w++) add('dark', cx - LC / 2 + 1.5 + w * 1.85, Y0 + 2.45, z, 1.3, 0.85, 0.03);
+      for (let w = 0; w < 10; w++) add('win', cx - LC / 2 + 1.5 + w * 1.85, Y0 + 2.45, z, 1.3, 0.85, 0.03);
     }
   }
   {  // 尾端：同車身塗裝 (下橘上米) + 貫通門 (細線框、小窗、門把)；兩側各一道黑色風擋
@@ -118,7 +138,7 @@ function makeChukuang() {
     add('black', fx, dy0 - 0.1, 0.38, 0.035, 0.18, 0.1);                   // 門把
     for (const sz of [-1, 1]) add('black', fx, Y0 + 1.9, sz * 1.0, 0.03, 2.6, 0.06);   // 風擋邊框
   }
-  const g = mk(b); g.userData.len = LEN; g.userData.dirless = false; return g;
+  const g = mk(b); addLights(g, LEN, 3.6, 1.9); g.userData.len = LEN; g.userData.dirless = false; return g;
 }
 
 // 尖頭電聯車 (EMU800 系列)：銀灰車身、上緣黃色細線、下緣黃/藍腰帶；車頭為藍色上臉 (橫長擋風玻璃、上排三燈、下排四圓燈)、
@@ -145,7 +165,7 @@ function makePointed() {
         add('dark', dx0, dy0, z, t, dh, 0.035);
         for (const q of [-1, 1]) add('dark', dx0 + q * 0.3, dy0 + 0.55, z, 0.3, 0.65, 0.04);
       }
-      for (const wxo of [-4.95, 0, 4.95]) add('dark', cx + wxo, Y0 + 2.2, z, 1.9, 0.85, 0.03);   // 門與門之間的窗
+      for (const wxo of [-4.95, 0, 4.95]) add('win', cx + wxo, Y0 + 2.2, z, 1.9, 0.85, 0.03);   // 門與門之間的窗
     }
   }
   // 車頭：以 +x 端為基準建一份，另一端轉 180° 放置
@@ -166,7 +186,7 @@ function makePointed() {
   };
   slab('yellow', T, M, 2.52, 0.10, 1.0, 0.02, 0.04);                      // 黃色弧形飾帶 (臉頰與下緣)
   slab('blue', T, M, 2.2, 0.0, 0.80, 0.035, 0.04);                       // 藍色上臉
-  slab('dark', T, M, 1.95, 0.20, 0.55, 0.06, 0.04);                       // 橫長擋風玻璃
+  slab('win', T, M, 1.95, 0.20, 0.55, 0.06, 0.04);                       // 橫長擋風玻璃
   slab('dark', T, M, 0.04, 0.20, 0.55, 0.07, 0.03);                       // 玻璃中柱
   for (const zc of [-0.85, 0.85]) slab('lamp', T, M, 0.4, 0.03, 0.14, 0.06, 0.04, zc);   // 上排兩個頭燈
   slab('dark', T, M, 0.7, 0.03, 0.14, 0.06, 0.04, 0);                     // 上排中間：車次顯示
@@ -179,7 +199,7 @@ function makePointed() {
     g.translate(ex * (LEN / 2 - NOSE), 0, 0); put(k, g);
   }
   for (const k of Object.keys(b)) b[k] = b[k].map((g) => { g.deleteAttribute('uv'); return g; });
-  const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
+  const g = mk(b); addLights(g, LEN, 2.8, 1.7); g.userData.len = LEN; g.userData.dirless = true; return g;
 }
 
 // 普悠瑪 (TEMU1000 傾斜式電聯車)：白色車身、紅色腰帶與書法飾紋；紅色流線車鼻 (凸包做出向前下傾的擋風玻璃與下巴)
@@ -196,7 +216,7 @@ function makePuyuma() {
     for (const sz of [-1, 1]) {
       const z = sz * (HW + 0.012);
       add('pred', cx, Y0 + 0.62, z, L, 0.34, 0.03);                       // 下緣紅帶
-      for (let w = 0; w < 6; w++) add('dark', cx - L / 2 + 2.2 + w * 2.6, Y0 + 2.15, z, 1.9, 0.95, 0.03);   // 窗
+      for (let w = 0; w < 6; w++) add('win', cx - L / 2 + 2.2 + w * 2.6, Y0 + 2.15, z, 1.9, 0.95, 0.03);   // 窗
       add('pred', cx - L / 2 + 5.2, Y0 + 1.25, z, 5.0, 0.32, 0.035, 0.32);  // 書法飾紋 (兩道斜向紅帶)
       add('pred', cx - L / 2 + 9.0, Y0 + 1.1, z, 3.2, 0.22, 0.035, -0.35);
       { const dx0 = cx + L / 2 - 1.4, dy0 = Y0 + 1.65, dw = 1.1, dh = 2.0, t = 0.05;   // 車門：細線框 + 小窗
@@ -222,7 +242,7 @@ function makePuyuma() {
   const T = [NOSE - 1.9, Y0 + 2.78], M = [NOSE - 0.45, Y0 + 1.45], F = [NOSE, Y0 + 0.62];
   slab('pred', T, M, 1.84, 0, 1, 0.025, 0.04);                       // 正面 (擋風玻璃周圍) 紅色
   slab('pred', M, F, 1.5, 0, 1, 0.025, 0.04);                        // 下半段鼻面紅色
-  slab('dark', T, M, 1.66, 0.14, 0.52, 0.05, 0.04);                  // 擋風玻璃：橫向細長
+  slab('win', T, M, 1.66, 0.14, 0.52, 0.05, 0.04);                  // 擋風玻璃：橫向細長
   // 白色下巴 (車鼻下方的白色導流罩) 與大燈
   { const g = new THREE.BoxGeometry(1.1, 0.38, 1.25); g.translate(NOSE - 0.85, Y0 + 0.5, 0); nosePieces.push(['pwhite', g]); }
   for (const sz of [-1, 1]) { const g = new THREE.BoxGeometry(0.14, 0.24, 0.3); g.translate(NOSE - 0.18, Y0 + 1.12, sz * 0.6); nosePieces.push(['lamp', g]); }
@@ -231,7 +251,7 @@ function makePuyuma() {
     g.translate(ex * (LEN / 2 - NOSE), 0, 0); put(k, g);
   }
   for (const k of Object.keys(b)) b[k] = b[k].map((g) => { g.deleteAttribute('uv'); return g; });
-  const g = mk(b); g.userData.len = LEN; g.userData.dirless = true; return g;
+  const g = mk(b); addLights(g, LEN, 1.3, 1.6); g.userData.len = LEN; g.userData.dirless = true; return g;
 }
 
 export function makeTrains() { return { emu: makeEmu(), chu: makeChukuang(), ptn: makePointed(), pyu: makePuyuma() }; }
