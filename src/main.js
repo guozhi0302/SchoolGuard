@@ -547,6 +547,16 @@ function flash(op = 0.45) { const f = $('flash'); f.style.transition = 'none'; f
 // ---------------------------------------------------------------- 手機 / 窄螢幕 (觸控) 操作
 // 偵測到觸控裝置或窄螢幕時：左下角虛擬搖桿移動警衛、右下角按鈕 (按住查看停車證 / 放行 / 拒絕)、左上角暫停。
 const mqCoarse = window.matchMedia('(pointer: coarse)');
+// iOS Safari 底部網址列：fixed 元素的底部可能被網址列蓋住 → 依「實際可視高度」(visualViewport) 調整 HUD 高度，搖桿與放行鈕才會在網址列之上
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = Math.min(window.innerHeight, vv ? vv.height + vv.offsetTop : window.innerHeight, document.documentElement.clientHeight || 1e9);
+  document.documentElement.style.setProperty('--vvh', Math.round(h) + 'px');
+}
+fitViewport();
+window.addEventListener('resize', fitViewport);
+window.addEventListener('orientationchange', () => setTimeout(fitViewport, 300));
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', fitViewport); window.visualViewport.addEventListener('scroll', fitViewport); }
 let touchUI = false;
 const joy = { x: 0, z: 0, id: null };
 function applyTouchUI() {

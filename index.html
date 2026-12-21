@@ -14,7 +14,7 @@
   kbd { display:inline-block; min-width:1.5em; padding:0 .4em; border-radius:5px; background:rgba(255,255,255,.2);
     border:1px solid rgba(255,255,255,.35); font:600 .8em/1.6 ui-monospace,Consolas,monospace; text-align:center; }
 
-  #hud { position:fixed; inset:0; pointer-events:none; z-index:10; }
+  #hud { position:fixed; top:0; left:0; right:0; bottom:auto; height:var(--vvh, 100%); pointer-events:none; z-index:10; }   /* iOS Safari 底部網址列會蓋住 fixed 的底部：--vvh 由 JS 依實際可視高度設定 */
   .panel { background:var(--ui); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(4px); }
   #hudL { position:absolute; left:14px; top:14px; padding:10px 14px; min-width:170px; line-height:1.55; }
   #lvlName { font-weight:700; font-size:15px; color:#ffd36b; }
@@ -52,12 +52,12 @@
     background:radial-gradient(ellipse at center, rgba(255,240,200,0) 35%, rgba(255,150,60,.55) 100%); mix-blend-mode:screen; }
   #flash { position:fixed; inset:0; pointer-events:none; background:#ff2a1a; opacity:0; }
 
-  #zoom { position:fixed; inset:0; z-index:5; pointer-events:none; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; }
+  #zoom { position:fixed; inset:0 0 auto 0; height:var(--vvh, 100%); z-index:5; pointer-events:none; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; flex-direction:column; gap:10px; }
   #zoomFrame { border-radius:22px; border:6px solid #0b0d10; box-shadow:0 0 0 3px rgba(255,255,255,.25), 0 20px 80px #000; overflow:hidden; }
   #zoomCanvas { display:block; width:min(86vw,150vh*.9,960px); height:auto; aspect-ratio:3/2; }
   #zoomCap { font-size:16px; color:#e8eef5; }
 
-  #screen { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(5,9,14,.55); }
+  #screen { position:fixed; inset:0 0 auto 0; height:var(--vvh, 100%); z-index:20; display:flex; align-items:center; justify-content:center; background:rgba(5,9,14,.55); }
   .card { background:rgba(16,24,36,.92); border:1px solid var(--line); border-radius:20px; padding:28px 34px; max-width:min(680px,92vw);
     max-height:92vh; overflow:auto; text-align:center; box-shadow:0 20px 80px rgba(0,0,0,.6); }
   .card h1 { margin:0 0 4px; font-size:46px; letter-spacing:.2em; }
