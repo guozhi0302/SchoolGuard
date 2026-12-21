@@ -85,6 +85,17 @@ export function drawSticker(ctx, w, h, kind, serial = 'A0231') {
 }
 
 // 員工識別證 (橫式卡片)，school = 學校名稱，color = 標題列顏色
+// 各單位的部門名稱：外校的部門要符合該單位的性質 (本校與附設醫院用醫院／醫學大學的部門)
+const UNITS_DEFAULT = ['護理部', '總務處', '醫學系', '資訊室', '行政中心', '藥劑部'];
+const UNITS = new Proxy({
+  '逸仙醫學大學': ['醫學系', '護理學系', '藥學系', '教務處', '圖書館', '學生事務處'],
+  '逸仙醫學大學附設醫院': ['護理部', '藥劑部', '資訊室', '胸腔外科', '放射線科', '總務室'],
+  '國立逸仙大學': ['海洋科學系', '機械與機電工程學系', '企業管理學系', '圖書與資訊處', '教務處', '電機工程學系'],
+  '逸仙科學院': ['航空研究所', '資通電研究所', '化學研究所', '系統研究所', '材料暨光電研究所', '政風室'],
+  '迄汕大學': ['外國語文學系', '教務處', '體育室', '資訊工程學系', '總務處', '學生事務處'],
+  '紙仙壇': ['祭祀組', '紙紮工坊', '乩務部', '香火管理處', '冥錢出納組', '引魂組'],
+}, { get: (t, k) => t[k] || UNITS_DEFAULT });
+
 export function drawStaffId(ctx, w, h, school, color, serial = 'A0231') {
   ctx.save();
   rr(ctx, 0, 0, w, h, w * 0.045); ctx.fillStyle = '#f7f7f2'; ctx.fill();
@@ -113,7 +124,7 @@ export function drawStaffId(ctx, w, h, school, color, serial = 'A0231') {
   const n = serial.charCodeAt(serial.length - 1) % names.length;
   ctx.fillText(school === '紙仙壇' ? '？？？' : names[n], w * 0.36, h * 0.42);
   ctx.font = `600 ${h * 0.085}px ${FONT}`; ctx.fillStyle = '#444';
-  ctx.fillText(['護理部', '總務處', '醫學系', '資訊室', '行政中心', '藥劑部'][n], w * 0.36, h * 0.56);
+  ctx.fillText(UNITS[school][n], w * 0.36, h * 0.56);
   ctx.fillText('編號 ' + serial, w * 0.36, h * 0.69);
   // 條碼
   ctx.fillStyle = '#222';
