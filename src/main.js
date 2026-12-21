@@ -119,7 +119,7 @@ const LEVELS = [
   { id: 0, tut: true, name: '教學關', env: 'overcast', shade: 'none', heat: false, desc: '' },
   { id: 1, name: '第一關｜陰天', env: 'overcast', shade: 'none', heat: false, time: 90, spawn: [6.5, 9.5],
     desc: '天氣陰涼，車輛都會乖乖停下來接受檢查。先熟悉判斷流程，守好校門。' },
-  { id: 2, staff: 0.12, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
+  { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但出示<b>員工識別證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校的員工證<b>拒絕</b>（要放大看校名！）`, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
     desc: '烈日當空！站在陽光下體力會逐漸下降，走到校門兩側的<b>陰影</b>（地面顏色較暗處）休息就會慢慢回復。體力歸零就會中暑倒下。' },
   { id: 3, staff: 0.15, name: '第三關｜雲影移動', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
     desc: '仍是烈日，但雲朵正在飄移，<b>日照與陰影的位置會隨時間改變</b>。隨時留意哪裡有陰影可以躲。' },
@@ -127,8 +127,8 @@ const LEVELS = [
     desc: '烈日依舊。部分駕駛沒有耐心——警衛<b>沒有及時處理</b>，他們會自己衝進校園（合規與否都有可能）；排隊等太久的車也可能<b>脫離隊伍、繞過前車</b>往校內衝。小心！<b>別站在車道上</b>，會被撞到。' },
   { id: 5, staff: 0.18, name: '第五關｜車水馬龍', env: 'sun', shade: 'clouds', heat: true, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
     desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
-  { id: 6, staff: 0.18, name: '第六關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
-    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，越靠近越看不到車內，<b>連貼在裡面的識別證也看不清楚</b>。不耐煩的駕駛和出校的車依然在，小心車燈照不到的地方。' },
+  { id: 6, staff: 0.18, rule: '🌙 夜間的停車證與員工證都比白天暗，看不清楚時，要走近、放大再仔細確認。', name: '第六關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
+    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，越靠近越看不到車內。不耐煩的駕駛和出校的車依然在，小心車燈照不到的地方。' },
   { id: 7, staff: 0.18, name: '第七關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
   { id: 8, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
@@ -925,7 +925,7 @@ function startLevel(id) {
        <div class="ruleBox"><b>放行規則</b><br>✔ <span style="color:#7ee2a0">綠色</span>、<b>${CURRENT_YEAR}年度</b>、<b>汽車</b>停車證，貼在擋風玻璃左側（駕駛側）<br>
        ✘ 沒貼證、過期（${CURRENT_YEAR - 1}）、機車專用、藍色訪客證 → 一律拒絕</div>`
     : level.free ? `<p>${level.desc}</p>` : `<p>${level.desc}</p>
-       <div class="ruleBox">⏱ 本關時間 ${level.time} 秒<br>${level.staff ? `<span style="color:#ffd36b">🪪 新規則：沒貼停車證、但出示<b>員工識別證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校的員工證<b>拒絕</b>（要放大看校名！）</span><br>` : ''}放行合規車輛 <b style="color:#7ee2a0">+10</b>　誤拒合規車輛 <b style="color:#ff9a90">−10</b>　放進違規車輛 <b style="color:#ff9a90">−15</b></div>`;
+       <div class="ruleBox">⏱ 本關時間 ${level.time} 秒<br>${level.rule ? `<span style="color:#ffd36b">${level.rule}</span><br>` : ''}放行合規車輛 <b style="color:#7ee2a0">+10</b>　誤拒合規車輛 <b style="color:#ff9a90">−10</b>　放進違規車輛 <b style="color:#ff9a90">−15</b></div>`;
   showScreen(`<div class="card"><h2>${level.name}</h2>${body}
     <div class="row"><button class="btn go" id="bGo">開始 <kbd>Enter</kbd></button><button class="btn alt" id="bBack">回主選單</button></div></div>`);
   $('bGo').onclick = beginPlay;
