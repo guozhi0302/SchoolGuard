@@ -118,19 +118,19 @@ const KIND_W = [['valid', 50], ['expired', 15], ['none', 15], ['motor', 10], ['v
 const LEVELS = [
   { id: 0, tut: true, name: '教學關', env: 'overcast', shade: 'none', heat: false, desc: '' },
   { id: 1, name: '第一關｜陰天', env: 'overcast', shade: 'none', heat: false, time: 90, spawn: [6.5, 9.5],
-    desc: '天氣陰涼，車輛都會乖乖停下來接受檢查。先熟悉判斷流程，守好校門。' },
-  { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但出示<b>員工識別證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校的員工證<b>拒絕</b>（要放大看校名！）`, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
-    desc: '烈日當空！站在陽光下體力會逐漸下降，走到校門兩側的<b>陰影</b>（地面顏色較暗處）休息就會慢慢回復。體力歸零就會中暑倒下。' },
+    desc: '涼爽的陰天，車輛都會乖乖停下接受檢查。' },
+  { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但有<b>員工證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校<b>拒絕</b>（要放大看校名）。`, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
+    desc: '烈日：站在太陽下體力會下降，到校門兩側的<b>陰影</b>休息可以恢復，體力歸零就會中暑。' },
   { id: 3, staff: 0.15, name: '第三關｜雲影移動', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
-    desc: '仍是烈日，但雲朵正在飄移，<b>日照與陰影的位置會隨時間改變</b>。隨時留意哪裡有陰影可以躲。' },
+    desc: '雲朵飄移，<b>陰影的位置會隨時間改變</b>，隨時留意哪裡可以躲。' },
   { id: 4, staff: 0.18, name: '第四關｜不耐煩的駕駛', env: 'sun', shade: 'static', heat: true, time: 110, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5,
-    desc: '烈日依舊。部分駕駛沒有耐心——警衛<b>沒有及時處理</b>，他們會自己衝進校園（合規與否都有可能）；排隊等太久的車也可能<b>脫離隊伍、繞過前車</b>往校內衝。小心！<b>別站在車道上</b>，會被撞到。' },
-  { id: 5, staff: 0.18, rule: '🌙 夜間的停車證與員工證都比白天暗，看不清楚時，要走近、放大再仔細確認。', name: '第五關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
-    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，車內特別暗。不耐煩的駕駛和出校的車也會出現，小心車燈照不到的地方。' },
+    desc: '部分駕駛沒有耐心：不及時處理，他們會<b>自己衝進校園</b>，排隊太久也會繞過前車。<br><b>別站在車道上</b>，會被撞到。' },
+  { id: 5, staff: 0.18, rule: '🌙 夜間的證件都偏暗，要走近、放大再確認。', name: '第五關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
+    desc: '夜間不會中暑，但視線很差，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，車內特別暗。校內也有車<b>要出校門</b>，不用檢查，但會擋住你的去路。' },
   { id: 6, staff: 0.18, name: '第六關｜車水馬龍', env: 'sun', shade: 'clouds', heat: true, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
-    desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
+    desc: '烈日、飄雲、不耐煩的駕駛、出校的車，<b>全部同時出現</b>。' },
   { id: 7, staff: 0.18, name: '第七關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
-    desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
+    desc: '校門改建成<b>中島式警衛室</b>：不用曬太陽，進場車道有<b>擋桿</b>，按「放行」才會升起；不耐煩的駕駛也衝不進來。<br>改善動線、改善工作環境' },
   { id: 8, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
     desc: '沒有任務，放鬆欣賞就好。<br>鏡頭來到<b>高樓層</b>，進校門的車<b>自動通過</b>，<br>馬路上的車流與高架橋上的列車川流不息。<br>按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
 ];
@@ -1025,12 +1025,12 @@ function tutorialDone() {
     <p>你答對了 <b>${S.tutGood}</b> / ${TUT.length} 輛。</p>
     <div class="ruleBox">接下來的關卡：<br>
       ☁ 第 1 關：陰天，輕鬆練習<br>
-      ☀ 第 2 關：烈日！暴露在陽光下會掉體力，到<b>陰影</b>（地面較暗處）休息回血；也會遇到沒貼證、出示<b>員工證</b>的車<br>
-      ⛅ 第 3 關：雲朵飄移，陰影位置會跟著變動<br>
-      😠 第 4 關：不耐煩的駕駛會自己衝進來，<b>別站在車道上</b><br>
-      🚗 第 5 關：全部難度加上<b>出校門的車</b>，它們會擋住你的路<br>
-      🌙 第 6 關：夜勤校門——不會中暑，但視線差、<b>隔熱紙超黑</b>的車看不清證件<br>
-      🏢 第 7 關：理想校門——警衛室、擋桿，不用曬太陽，不用疲於奔命</div>
+      ☀ 第 2 關：烈日，體力會下降，到<b>陰影</b>休息；開始出現持<b>員工證</b>的車<br>
+      ⛅ 第 3 關：雲朵飄移，陰影位置會變<br>
+      😠 第 4 關：不耐煩的駕駛，<b>別站在車道上</b><br>
+      🌙 第 5 關：夜勤校門，視線差，證件偏暗；校內有出校的車<br>
+      🚗 第 6 關：車水馬龍，所有狀況同時出現<br>
+      🏢 第 7 關：理想校門，警衛室加擋桿，不用曬太陽、不用奔波</div>
     <div class="row"><button class="btn go" id="bNext">開始第一關 <kbd>Enter</kbd></button><button class="btn" id="bAgain">再練習一次</button><button class="btn alt" id="bMenu">主選單</button></div></div>`);
   $('bNext').onclick = () => { sfx.click(); startLevel(1); };
   $('bAgain').onclick = () => { sfx.click(); startLevel(0); };
