@@ -278,8 +278,8 @@ function spawnLaneCar(spec) {
     // route 0: 左→右行駛，校門口右轉；route 1: 右→左行駛，校門口左轉 (教學關固定為右轉)
     route: spec ? (spec.route ?? 0) : Math.floor(Math.random() * ROUTE_COUNT),
     s: level.free ? 0 : START_SHIFT, x: 0, z: 0, yaw: 0, v: 7, ts: 0, state: 'queue', ready: false,
-    // 第三關起：車輛不再沿固定車道，橫向偏左/右 (平均往 -X 偏半格地磚 0.4 m)，停車位置也隨機 (stopD<0 = 較早停、靠近校門外)
-    off: !spec && level.laneOff !== undefined ? level.laneOff : (level.loose && !spec ? rand(-1.05 - 0.4, 1.05 - 0.4) : 0),
+    // 第三關起：車輛不再沿固定車道，橫向偏左/右 (平均往 -X 偏 1.5 格地磚 1.2 m)，停車位置也隨機 (stopD<0 = 較早停、靠近校門外)
+    off: !spec && level.laneOff !== undefined ? level.laneOff : (level.loose && !spec ? rand(-1.05 - 1.2, 1.05 - 1.2) : 0),
     stopD: level.loose && !spec ? rand(-8, 2) : 0,
     serial: newSerial(), valid: kind === 'valid',
     impatient: !!(level.impatient && !spec && Math.random() < level.impatient),
