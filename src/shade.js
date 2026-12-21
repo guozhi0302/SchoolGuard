@@ -1,34 +1,33 @@
 // 陰影區域: 邏輯 (JS) 與畫面 (GLSL) 使用同一組公式，確保「看到的陰影 = 判定的陰影」。
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const CLOUD_N = 6;
-// 六朵雲基準速度相同、等間距 (92 m 循環 / 6 ≈ 15.3 m，0.8 m/s ≈ 19 秒一朵)。
-// 為了不死板：每朵雲的速度會緩慢忽快忽慢 (位置擺動 ±1.0~1.5 m、約 ±0.2 m/s)，每繞一圈大小也會重新隨機 (0.92~1.22 倍)。
-// 擺動量有上限，所以雲影出現的間隔最長約 26 秒內。
-// x0,z0 起點 (公尺)；rx,rz 基準半徑；vx 基準速度(公尺/秒)；A,w,ph 速度擺動
+export const CLOUD_N = 5;
+// 五朵雲基準速度相同、等間距 (92 m 循環 / 5 = 18.4 m，0.8 m/s ≈ 23 秒一朵)；起點錯開，一開始警衛頭上沒有雲。
+// 不死板：速度忽快忽慢 (位置擺動、約 ±0.15 m/s)，每繞一圈大小 (0.8~1.2 倍) 與 Z 軸位置 (±1.6 m) 都重新隨機，行進中 Z 位置還會緩慢飄移。
+// x0 起點 (公尺)；z0 基準 Z；rx,rz 基準半徑；vx 基準速度(公尺/秒)；A,w,ph 速度擺動
 const CLOUD_DEF = [
-  { x0: -38.33, z0: 0.5, rx: 4.7, rz: 6.8, vx: 0.8, A: 1.0, w: 0.1, ph: 0.3 },
-  { x0: -23.00, z0: -0.5, rx: 4.3, rz: 7.0, vx: 0.8, A: 0.9, w: 0.13, ph: 2.1 },
-  { x0: -7.67, z0: 0.8, rx: 5.0, rz: 7.0, vx: 0.8, A: 1.1, w: 0.08, ph: 4.0 },
-  { x0: 7.67, z0: 0, rx: 4.3, rz: 6.8, vx: 0.8, A: 1.0, w: 0.12, ph: 5.2 },
-  { x0: 23.00, z0: -0.3, rx: 4.7, rz: 7.0, vx: 0.8, A: 0.8, w: 0.09, ph: 1.2 },
-  { x0: 38.33, z0: 0.3, rx: 4.5, rz: 6.8, vx: 0.8, A: 1.0, w: 0.11, ph: 3.3 },
+  { x0: -27.6, z0: 0.5, rx: 3.9, rz: 5.8, vx: 0.8, A: 1.2, w: 0.10, ph: 0.3 },
+  { x0: -9.2, z0: -0.5, rx: 3.6, rz: 5.8, vx: 0.8, A: 1.0, w: 0.13, ph: 2.1 },
+  { x0: 9.2, z0: 0.8, rx: 4.2, rz: 5.8, vx: 0.8, A: 1.2, w: 0.08, ph: 4.0 },
+  { x0: 27.6, z0: 0, rx: 3.6, rz: 5.8, vx: 0.8, A: 1.0, w: 0.12, ph: 5.2 },
+  { x0: 46, z0: -0.3, rx: 3.9, rz: 5.8, vx: 0.8, A: 0.9, w: 0.09, ph: 1.2 },
 ];
 export const clouds = CLOUD_DEF.map((c) => ({ ...c, x: c.x0, z: c.z0, rx0: c.rx, rz0: c.rz }));
 export const WRAP = 46;     // 雲影在 x∈[-46,46] 之間循環 (涵蓋左側校園深處)
 
-// 每朵雲每一圈的大小倍率 (固定亂數：同一圈永遠相同)
-const lapScale = (i, lap) => { const h = Math.sin((i + 1) * 127.1 + lap * 311.7) * 43758.5453; return 0.92 + 0.3 * (h - Math.floor(h)); };
+// 每朵雲每一圈的固定亂數 (同一圈永遠相同)：0~1
+const lapRand = (i, lap, k) => { const h = Math.sin((i + 1) * 127.1 + lap * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); };
 
 export function updateClouds(t) {
   clouds.forEach((c, i) => {
     const u = c.x0 + c.vx * t + WRAP;                       // 基準位置 (未換圈)
     const xr = u + c.A * Math.sin(c.w * t + c.ph) - c.A * Math.sin(c.ph);   // 加上速度擺動 (t=0 時不偏移)
     c.x = ((xr % (2 * WRAP)) + 2 * WRAP) % (2 * WRAP) - WRAP;
-    const k = lapScale(i, Math.floor(xr / (2 * WRAP)));
-    c.rx = c.rx0 * k;
-    c.rz = c.rz0 * k;
-    c.z = c.z0 + Math.sin(t * 0.05 + c.x0) * 0.8;
+    const lap = Math.floor(xr / (2 * WRAP));
+    const k = 0.8 + 0.4 * lapRand(i, lap, 0);               // 這一圈的大小倍率
+    c.rx = c.rx0 * k * (0.92 + 0.16 * lapRand(i, lap, 1));  // x、z 方向再各自稍有不同
+    c.rz = c.rz0 * k * (0.92 + 0.16 * lapRand(i, lap, 2));
+    c.z = c.z0 + (lapRand(i, lap, 3) - 0.5) * 3.2 + Math.sin(t * 0.05 + c.x0) * 1.0;
   });
 }
 
