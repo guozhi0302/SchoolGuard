@@ -103,8 +103,10 @@
   .card { touch-action:pan-y; }
   body.touch #zoomCanvas { width:min(80vw,78vh*1.5,960px); }
   body.touch #zoomCap { display:none; }
-  body.touch:not(.portrait) #zoom { padding-right:min(340px,50vw); }
-  body.touch:not(.portrait) #zoomCanvas { width:min(calc(100vw - min(340px,50vw) - 24px), 78vh*1.5, 960px); }
+  /* 手機橫式：右側三個按鈕縮窄；左側留出 HUD/暫停鈕的位置，監視畫面放在兩者之間 (整體往右移，不再被左上角 HUD 遮住) */
+  body.touch:not(.portrait) #btns { width:min(230px,31vw); }
+  body.touch:not(.portrait) #zoom { padding-left:min(150px,19vw); padding-right:min(254px,34vw); }
+  body.touch:not(.portrait) #zoomCanvas { width:min(calc(100vw - min(150px,19vw) - min(254px,34vw) - 20px), 78vh*1.5, 960px); }
   body.touch .card { padding:16px 18px; max-height:94vh; }
   body.touch .card h1 { font-size:32px; } body.touch .card h2 { font-size:22px; }
   body.touch .card p, body.touch .ruleBox { font-size:13px; line-height:1.55; }
