@@ -96,6 +96,16 @@ function skyTexture(stops) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const SKY_SUN = skyTexture([[0, '#3f82d4'], [0.45, '#79b3ea'], [0.62, '#cfe3f3'], [1, '#e6eef3']]);
+const SKY_NIGHT = (() => {   // 夜空：深藍漸層 + 星點
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#050a1a'); gr.addColorStop(0.5, '#0d1a33'); gr.addColorStop(0.62, '#1f2f4c'); gr.addColorStop(1, '#2b3a55');
+  g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${0.25 + r() * 0.6})`; g.fillRect(r() * 1024, r() * 250, 1 + (r() > 0.85 ? 1 : 0), 1 + (r() > 0.85 ? 1 : 0)); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
 const SKY_OVC = skyTexture([[0, '#7b838b'], [0.5, '#a6adb3'], [0.62, '#c3c7ca'], [1, '#cfd1d2']]);
 
 function blobTexture(color = '255,255,255') {
@@ -128,9 +138,27 @@ export function updateSky(dt) {
   }
 }
 
+// 夜間路燈：幾盞暖色點光源照亮校門口與馬路 (只在夜間關開啟)
+const nightLamps = new THREE.Group();
+// 第 4 個數字是強度：警衛工作區域 (校門內) 的燈調暗，馬路上的燈維持
+[[-1, 5.5, 2, 12], [-8, 5.5, -10, 32], [8, 5.5, -10, 32], [-1, 5.5, -22, 50]].forEach(([x, y, z, it]) => {
+  const l = new THREE.PointLight(0xffd9a0, it, 26, 1.6); l.position.set(x, y, z); nightLamps.add(l);
+});
+nightLamps.visible = false;
+scene.add(nightLamps);
+
 export function setEnv(kind) {
-  if (kind === 'sun') {
-    scene.background = SKY_SUN;
+  nightLamps.visible = kind === 'night';
+  if (kind === 'night') {
+    scene.background = SKY_NIGHT;
+    scene.fog = new THREE.Fog(0x0a1224, 28, 150);
+    sun.intensity = 0.55; sun.castShadow = false; sun.color.set(0x9fb6ff);   // 月光
+    hemi.intensity = 0.8; hemi.color.set(0x5470b8);
+    shadowPlane.visible = false;
+    renderer.toneMappingExposure = 1.15;
+    skySprites.forEach((s) => { s.material.color.set(0x1a2236); s.material.opacity = 0.5; });
+  } else if (kind === 'sun') {
+    scene.background = SKY_SUN; scene.backgroundIntensity = 1;
     scene.fog = new THREE.Fog(0xd5e4ef, 70, 260);
     sun.intensity = 3.4; sun.castShadow = true; sun.color.set(0xfff1d6);
     hemi.intensity = 1.05; hemi.color.set(0xcfe3ff);
@@ -138,7 +166,7 @@ export function setEnv(kind) {
     renderer.toneMappingExposure = 1.0;
     skySprites.forEach((s) => { s.material.color.set(0xffffff); s.material.opacity = 0.85; });
   } else {
-    scene.background = SKY_OVC;
+    scene.background = SKY_OVC; scene.backgroundIntensity = 1;
     scene.fog = new THREE.Fog(0xbcc0c3, 45, 210);
     sun.intensity = 0.7; sun.castShadow = false; sun.color.set(0xe6ecf2);
     hemi.intensity = 2.3; hemi.color.set(0xdde3e8);

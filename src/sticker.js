@@ -1,6 +1,12 @@
 // 停車證圖樣 (程式繪製)。同一支函式同時用於 3D 場景上的小貼紙與放大檢視。
-export const CURRENT_YEAR = 115;
-export const KINDS = ['valid', 'expired', 'motor', 'visitor', 'none'];
+// 依今天日期自動判斷：學年度 9 月到隔年 8 月 (例如 2026/9～2027/8 → 民國 115 年度)
+export const CURRENT_YEAR = (() => { const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1; return (m >= 9 ? y : y - 1) - 1911; })();
+export const KINDS = ['valid', 'expired', 'motor', 'visitor', 'none', 'staffOk', 'staffFake'];
+// 員工識別證 (第二關起)：沒貼停車證、但出示員工證——本校 (逸仙大學) 放行，其他學校一律拒絕
+export const OWN_SCHOOL = '逸仙醫學大學';   // 逸仙 = 中山先生的號
+export const OWN_SCHOOLS = [[OWN_SCHOOL, '#1f7a41'], [OWN_SCHOOL + '附設醫院', '#17756f']];   // 本校與附設醫院的員工證都放行
+export const GHOST_SCHOOL = ['聚仙堂', '#2b4a3a'];   // 只在夜間關出現的外校
+export const FAKE_SCHOOLS = [['國立逸仙大學', '#1f4c97'], ['逸仙科學院', '#8a1f2d'], ['迄汕大學', '#7a4b1f']];
 
 const FONT = "'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif";
 
@@ -78,7 +84,47 @@ export function drawSticker(ctx, w, h, kind, serial = 'A0231') {
   ctx.restore();
 }
 
-export function stickerLabel(kind) {
-  return { valid: '有效停車證', expired: '過期 (114年度)', motor: '機車專用證', visitor: '藍色訪客證', none: '未貼證' }[kind];
+// 員工識別證 (橫式卡片)，school = 學校名稱，color = 標題列顏色
+export function drawStaffId(ctx, w, h, school, color, serial = 'A0231') {
+  ctx.save();
+  rr(ctx, 0, 0, w, h, w * 0.045); ctx.fillStyle = '#f7f7f2'; ctx.fill();
+  ctx.lineWidth = w * 0.006; ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke();
+  // 標題列
+  ctx.save(); rr(ctx, 0, 0, w, h, w * 0.045); ctx.clip();
+  ctx.fillStyle = color; ctx.fillRect(0, 0, w, h * 0.27);
+  ctx.globalAlpha = 0.12; ctx.fillStyle = '#fff';
+  for (let i = -h; i < w + h; i += w * 0.06) { ctx.beginPath(); ctx.moveTo(i, h * 0.27); ctx.lineTo(i + h * 0.27, 0); ctx.lineTo(i + h * 0.27 + w * 0.025, 0); ctx.lineTo(i + w * 0.025, h * 0.27); ctx.fill(); }
+  ctx.restore();
+  // 校徽 + 校名
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.085, h * 0.135, h * 0.095, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color; ctx.font = `900 ${h * 0.13}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(school[0], w * 0.085, h * 0.142);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+  const fs = school.length > 8 ? h * 0.088 : school.length > 6 ? h * 0.115 : h * 0.15;
+  ctx.font = `900 ${fs}px ${FONT}`; ctx.fillText(school, w * 0.17, h * 0.115);
+  ctx.font = `700 ${h * 0.07}px ${FONT}`; ctx.fillText('員工識別證  STAFF ID', w * 0.17, h * 0.21);
+  // 照片框
+  ctx.fillStyle = '#dfe3e6'; ctx.fillRect(w * 0.06, h * 0.35, w * 0.25, h * 0.46);
+  ctx.fillStyle = '#9aa3aa'; ctx.beginPath(); ctx.arc(w * 0.185, h * 0.50, h * 0.095, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(w * 0.185, h * 0.78, w * 0.1, h * 0.17, 0, Math.PI, 0); ctx.fill();
+  // 文字欄
+  ctx.fillStyle = '#222'; ctx.font = `800 ${h * 0.115}px ${FONT}`;
+  const names = ['陳怡君', '林志明', '張雅婷', '黃建宏', '李淑芬', '吳俊傑'];
+  const n = serial.charCodeAt(serial.length - 1) % names.length;
+  ctx.fillText(school === '聚仙堂' ? '？？？' : names[n], w * 0.36, h * 0.42);
+  ctx.font = `600 ${h * 0.085}px ${FONT}`; ctx.fillStyle = '#444';
+  ctx.fillText(['護理部', '總務處', '醫學系', '資訊室', '行政中心', '藥劑部'][n], w * 0.36, h * 0.56);
+  ctx.fillText('編號 ' + serial, w * 0.36, h * 0.69);
+  // 條碼
+  ctx.fillStyle = '#222';
+  for (let i = 0; i < 30; i++) {
+    const bw = ((i * 5 + serial.charCodeAt(i % serial.length)) % 3 + 1) * w * 0.0045;
+    ctx.fillRect(w * 0.36 + i * w * 0.0195, h * 0.77, bw, h * 0.14);
+  }
+  ctx.restore();
 }
-export const isValidKind = (k) => k === 'valid';
+
+export function stickerLabel(kind) {
+  return { valid: '有效停車證', expired: `過期 (${CURRENT_YEAR - 1}年度)`, motor: '機車專用證', visitor: '藍色訪客證', none: '未貼證', staffOk: '本校員工證', staffFake: '非本校員工證' }[kind];
+}
+export const isValidKind = (k) => k === 'valid' || k === 'staffOk';

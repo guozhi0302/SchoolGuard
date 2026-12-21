@@ -2,7 +2,7 @@ import { makeTrains } from './train.js';
 import * as THREE from 'three';
 import { loadAll } from './assets.js';
 import * as W from './world.js';
-import { drawSticker, CURRENT_YEAR, stickerLabel } from './sticker.js';
+import { drawSticker, drawStaffId, OWN_SCHOOL, OWN_SCHOOLS, FAKE_SCHOOLS, GHOST_SCHOOL, CURRENT_YEAR, stickerLabel } from './sticker.js';
 import { sfx, initAudio, toggleMute, trainSound, trainSoundStop } from './audio.js';
 import { shade, shadeAt, updateClouds } from './shade.js';
 import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY, START_SHIFT } from './path.js';
@@ -119,17 +119,19 @@ const LEVELS = [
   { id: 0, tut: true, name: '教學關', env: 'overcast', shade: 'none', heat: false, desc: '' },
   { id: 1, name: '第一關｜陰天', env: 'overcast', shade: 'none', heat: false, time: 90, spawn: [6.5, 9.5],
     desc: '天氣陰涼，車輛都會乖乖停下來接受檢查。先熟悉判斷流程，守好校門。' },
-  { id: 2, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
+  { id: 2, staff: 0.12, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
     desc: '烈日當空！站在陽光下體力會逐漸下降，走到校門兩側的<b>陰影</b>（地面顏色較暗處）休息就會慢慢回復。體力歸零就會中暑倒下。' },
-  { id: 3, name: '第三關｜雲影移動', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
+  { id: 3, staff: 0.15, name: '第三關｜雲影移動', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
     desc: '仍是烈日，但雲朵正在飄移，<b>日照與陰影的位置會隨時間改變</b>。隨時留意哪裡有陰影可以躲。' },
-  { id: 4, name: '第四關｜不耐煩的駕駛', env: 'sun', shade: 'static', heat: true, time: 110, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5,
+  { id: 4, staff: 0.18, name: '第四關｜不耐煩的駕駛', env: 'sun', shade: 'static', heat: true, time: 110, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5,
     desc: '烈日依舊。部分駕駛沒有耐心——警衛<b>沒有及時處理</b>，他們會自己衝進校園（合規與否都有可能）；排隊等太久的車也可能<b>脫離隊伍、繞過前車</b>往校內衝。小心！<b>別站在車道上</b>，會被撞到。' },
-  { id: 5, name: '第五關｜車水馬龍', env: 'sun', shade: 'clouds', heat: true, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
+  { id: 5, staff: 0.18, name: '第五關｜車水馬龍', env: 'sun', shade: 'clouds', heat: true, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
     desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
-  { id: 6, name: '第六關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
+  { id: 6, staff: 0.18, name: '第六關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
+    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，越靠近越看不到車內，<b>連貼在裡面的識別證也看不清楚</b>。不耐煩的駕駛和出校的車依然在，小心車燈照不到的地方。' },
+  { id: 7, staff: 0.18, name: '第七關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
-  { id: 7, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
+  { id: 8, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
     desc: '沒有任務，放鬆欣賞就好。<br>鏡頭來到<b>高樓層</b>，進校門的車<b>自動通過</b>，<br>馬路上的車流與高架橋上的列車川流不息。<br>按 <kbd>P</kbd> 或 <kbd>Esc</kbd> 可暫停並回主選單。' },
 ];
 const BOOTH_GUARD = { x: -0.25 + BOOTH_DX, z: -0.6 + BOOTH_DZ, y: 0.23 };   // 第六關警衛在警衛室裡的位置
@@ -139,13 +141,13 @@ const BARRIER_Z = 1.5 + BOOTH_DZ;                               // 擋桿位置 
 // 教學車輛腳本
 const TUT = [
   { type: 'sedan', color: '#f2f2f0', kind: 'valid',
-    ok: true, decide: '這張是<b>綠色、115年度、汽車證</b>，完全符合 → 按 <kbd>J</kbd> 或點【放行】。' },
+    ok: true, decide: `這張是<b>綠色、${CURRENT_YEAR}年度、汽車證</b>，完全符合 → 按 <kbd>J</kbd> 或點【放行】。` },
   { type: 'suv', color: '#2456a6', kind: 'expired',
-    ok: false, decide: '年度寫的是 <b>114</b>，已經<b>過期</b>了！（顏色一樣是綠色，要放大才看得出來）→ 按 <kbd>K</kbd> 或點【拒絕】。' },
+    ok: false, decide: `年度寫的是 <b>${CURRENT_YEAR - 1}</b>，已經<b>過期</b>了！（顏色一樣是綠色，要放大才看得出來）→ 按 <kbd>K</kbd> 或點【拒絕】。` },
   { type: 'hatch', color: '#b3202a', kind: 'none',
     ok: false, decide: '擋風玻璃上<b>沒有貼證</b> → 拒絕。不放行的車會直接駛離。' },
   { type: 'van', color: '#e2b21b', kind: 'motor',
-    ok: false, decide: '綠色、115年度沒錯，但這張寫的是「<b>機車專用</b>」，汽車不能使用 → 拒絕。' },
+    ok: false, decide: `綠色、${CURRENT_YEAR}年度沒錯，但這張寫的是「<b>機車專用</b>」，汽車不能使用 → 拒絕。` },
   { type: 'pickup', color: '#1a1b1e', kind: 'visitor',
     ok: false, decide: '<b>藍色訪客臨時證</b>不是停車證，本校門只放行綠色汽車證 → 拒絕。' },
 ];
@@ -159,6 +161,7 @@ const keys = {};
 let zoomHeld = false;
 let zooming = false;
 let zoomCar = null;
+let zoomT0 = 0;
 let muted = false;
 
 const guard = { root: new THREE.Group(), x: -1.9, z: 3, yaw: Math.PI, vx: 0, vz: 0, phase: 0, kx: 0, kz: 0, stun: 0, fall: 0, parts: {} };
@@ -192,6 +195,15 @@ function glareTex() {
   return GLARE_TEX;
 }
 
+let HEADTEX = null;
+function HEAD_TEX() {
+  if (HEADTEX) return HEADTEX;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(0.3, 'rgba(255,240,190,.7)'); gr.addColorStop(1, 'rgba(255,230,160,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  HEADTEX = new THREE.CanvasTexture(cv); HEADTEX.colorSpace = THREE.SRGBColorSpace; return HEADTEX;
+}
 function makeCarObject(type, color, kind, glare = false) {
   const root = new THREE.Group();
   const inst = A.cars[type].clone(true);
@@ -213,7 +225,7 @@ function makeCarObject(type, color, kind, glare = false) {
   });
   if (!sticker) sticker = inst.getObjectByName('sticker');
   if (sticker) {
-    if (kind === 'none' || !kind) sticker.visible = false;
+    if (kind === 'none' || !kind || kind === 'staffOk' || kind === 'staffFake') sticker.visible = false;
     else {
       sticker.material = new THREE.MeshBasicMaterial({ map: STICKER_TEX[kind], toneMapped: false });
       own.push(sticker.material);
@@ -221,7 +233,9 @@ function makeCarObject(type, color, kind, glare = false) {
   }
   let glareMesh = null;
   if (glare) {   // 擋風玻璃整面反光：離警衛越近反光越強
-    const gm = new THREE.MeshBasicMaterial({ map: glareTex(), transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+    const gm = level.env === 'night'   // 夜間：整片超黑隔熱紙 (擋住車內)
+      ? new THREE.MeshBasicMaterial({ color: 0x020305, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide })
+      : new THREE.MeshBasicMaterial({ map: glareTex(), transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
     own.push(gm);
     inst.traverse((o) => {
       if (glareMesh || !o.isMesh || !o.material || o.material.name !== 'Glass' || o.name.startsWith('glass_front')) return;
@@ -254,6 +268,12 @@ function makeCarObject(type, color, kind, glare = false) {
     });
     if (!glareMesh) gm.dispose();
   }
+  if (level.env === 'night') {   // 夜間：車頭燈光暈
+    const hm = new THREE.SpriteMaterial({ map: HEAD_TEX(), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0.95 });
+    own.push(hm);
+    const mt = A.meta[type];
+    for (const sx of [-1, 1]) { const sp = new THREE.Sprite(hm); sp.scale.set(1.1, 1.1, 1); sp.position.set(sx * mt.W * 0.32, 0.62, mt.L / 2 + 0.05); root.add(sp); }
+  }
   const wheels = ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR'].map((n) => inst.getObjectByName(n)).filter(Boolean);
   const meta = A.meta[type];
   return { root, wheels, meta, own, sticker, glareMesh };
@@ -269,7 +289,8 @@ function newSerial() { return 'ABCDEFGH'[Math.floor(Math.random() * 8)] + String
 function spawnLaneCar(spec) {
   const type = spec?.type || wpick(CAR_TYPES);
   const color = spec?.color || pick(CAR_COLORS);
-  const kind = spec?.kind || (level.free ? 'valid' : wpick(KIND_W));
+  const kind = spec?.kind || (level.free ? 'valid' : level.staff && Math.random() < level.staff ? (Math.random() < 0.5 ? 'staffOk' : 'staffFake') : wpick(KIND_W));
+  const school = kind === 'staffOk' ? pick(OWN_SCHOOLS) : kind === 'staffFake' ? pick(level.env === 'night' ? [...FAKE_SCHOOLS, GHOST_SCHOOL] : FAKE_SCHOOLS) : null;
   const glare = !spec && !level.tut && !level.free && Math.random() < 0.4;
   const o = makeCarObject(type, color, kind, glare);
   const c = {
@@ -281,7 +302,7 @@ function spawnLaneCar(spec) {
     // 第三關起：車輛不再沿固定車道，橫向偏左/右 (平均往 -X 偏 1.5 格地磚 1.2 m)，停車位置也隨機 (stopD<0 = 較早停、靠近校門外)
     off: !spec && level.laneOff !== undefined ? level.laneOff : (level.loose && !spec ? rand(-1.05 - 1.2, 1.05 - 1.2) : 0),
     stopD: level.loose && !spec ? rand(-8, 2) : 0,
-    serial: newSerial(), valid: kind === 'valid',
+    serial: newSerial(), valid: kind === 'valid' || kind === 'staffOk', school,
     impatient: !!(level.impatient && !spec && Math.random() < level.impatient),
     // 第四關：部分不耐煩的駕駛在隊伍中等太久，會脫離隊伍繞過前車往校內衝 (qwait=排隊等待秒數)
     bolt: !!(level.bolt && !spec && Math.random() < level.bolt), qwait: 0, qLimit: (level.patience || 7) * (level.qPatience || 1.5) * rand(0.85, 1.2),
@@ -525,6 +546,21 @@ function pushOutOfCars() {
   }
 }
 
+// 危險動作計數：警衛站進進場車「正前方」(離車頭過近)，或擋在行進中的車前面 → 每輛車、每次進入算一次
+function updateDanger(dt) {
+  if (level.tut || level.free || level.fixed) return;   // 第六關：警衛在警衛室內，不會有這類動作
+  for (const c of cars) {
+    if (c.exit || c.state === 'exiting') continue;
+    const { lx, lz } = toLocal(c, guard.x, guard.z);
+    const d = lz - c.L / 2;                                   // 與車頭的距離 (前方為正)
+    const inFront = Math.abs(lx) < c.Wd / 2 + 0.15 && d > -0.2 && (d < 1.1 || (c.v > 1.5 && d < 0.8 + c.v * 0.5));   // 範圍已縮小：只有真的站到車頭正前方才算
+    if (inFront) {
+      if (!c.dng) { S.danger++; toast('⚠ 離車頭過近！', 'bad', guard.x, 2.3, guard.z); }
+      c.dng = true; c.dngGap = 0;
+    } else if (c.dng) { c.dngGap = (c.dngGap || 0) + dt; if (c.dngGap > 1.0) c.dng = false; }
+  }
+}
+
 function inZone(c) {
   if (!c) return false;
   if (level?.fixed) return !!c.ready;   // 第六關：警衛室就在駕駛側旁，車停好即可查看
@@ -689,11 +725,11 @@ function die(cause) {
 }
 
 // ---------------------------------------------------------------- 放大檢視
-function drawZoom(c) {
+function drawZoom(c, tms = 0) {
   const cv = $('zoomCanvas'), g = cv.getContext('2d'), w = cv.width, h = cv.height;
-  const sun = level.env === 'sun';
+  const sun = level.env === 'sun', night = level.env === 'night';
   const bg = g.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, sun ? '#4b6a86' : '#3b4a58'); bg.addColorStop(0.7, '#1b2733'); bg.addColorStop(1, '#0a0f15');
+  bg.addColorStop(0, sun ? '#4b6a86' : night ? '#1c2636' : '#3b4a58'); bg.addColorStop(0.7, '#1b2733'); bg.addColorStop(1, '#0a0f15');
   g.fillStyle = bg; g.fillRect(0, 0, w, h);
   // 擋風玻璃反光
   g.fillStyle = `rgba(255,255,255,${sun ? 0.13 : 0.07})`;
@@ -705,8 +741,73 @@ function drawZoom(c) {
   g.fillStyle = dash; g.fillRect(0, h * 0.78, w, h * 0.22);
   g.fillStyle = '#0b0d10'; g.beginPath(); g.moveTo(w, 0); g.lineTo(w, h); g.lineTo(w * 0.93, h); g.lineTo(w * 0.965, 0); g.fill();
   // 玻璃上的灰塵
-  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.07})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 3, 2); }
-  if (c.kind !== 'none') {
+  let ds = (c.zseed ||= 1 + Math.floor(Math.random() * 2e9)) % 2147483647;   // 固定亂數：員工證搖晃時每格重畫，灰塵不能閃爍
+  const dr = () => (ds = (ds * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${dr() * 0.07})`; g.fillRect(dr() * w, dr() * h, 2 + dr() * 3, 2); }
+  if (c.kind === 'staffOk' || c.kind === 'staffFake') {   // 沒貼停車證：駕駛的手拿著員工證，稍微搖晃
+    const t = tms / 1000;
+    const sx = Math.sin(t * 2.1) * 9 + Math.sin(t * 3.7 + 1) * 4, sy = Math.sin(t * 1.6 + 0.8) * 6 + Math.sin(t * 4.1) * 2, rot = -0.06 + Math.sin(t * 1.9 + 0.4) * 0.045;
+    if (!c.idCanvas) { c.idCanvas = document.createElement('canvas'); c.idCanvas.width = 420; c.idCanvas.height = 264; drawStaffId(c.idCanvas.getContext('2d'), 420, 264, c.school[0], c.school[1], c.serial);
+      if (night || c.school[0] === GHOST_SCHOOL[0]) { const q = c.idCanvas.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.school[0] === GHOST_SCHOOL[0] ? 'rgba(3,9,6,0.95)' : c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 420, 264); q.globalCompositeOperation = 'source-over'; } }   // 聚仙堂的證件：暗到幾乎看不清
+    const ghost = c.school && c.school[0] === GHOST_SCHOOL[0];
+    if (ghost) {   // 聚仙堂：看超過 1 秒，擋風玻璃上隱約透出墨綠色的「吶喊」臉
+      const el = (tms - zoomT0) / 1000, a = Math.max(0, Math.min(1, (el - 1) / 1.6)) * 0.26;
+      if (a > 0) {
+        if (!c.ghostCanvas) {
+          const fc = c.ghostCanvas = document.createElement('canvas'); fc.width = 360; fc.height = 560;
+          const f = fc.getContext('2d'); f.fillStyle = '#1d4a35';
+          f.beginPath(); f.moveTo(180, 16);
+          f.bezierCurveTo(262, 16, 292, 120, 280, 230); f.bezierCurveTo(272, 330, 232, 420, 180, 500);
+          f.bezierCurveTo(128, 420, 88, 330, 80, 230); f.bezierCurveTo(68, 120, 98, 16, 180, 16); f.fill();
+          f.beginPath(); f.moveTo(180, 480); f.bezierCurveTo(150, 520, 60, 530, 0, 560); f.lineTo(360, 560); f.bezierCurveTo(300, 530, 210, 520, 180, 480); f.fill();   // 肩膀
+          for (const sx of [-1, 1]) {   // 兩手按在臉頰
+            f.save(); f.translate(180 + sx * 108, 300); f.rotate(sx * 0.2); f.beginPath(); f.ellipse(0, 0, 34, 70, 0, 0, Math.PI * 2); f.fill(); f.restore();
+          }
+          f.globalCompositeOperation = 'destination-out'; f.fillStyle = '#000';
+          for (const ex of [138, 222]) { f.beginPath(); f.ellipse(ex, 190, 25, 33, 0, 0, Math.PI * 2); f.fill(); }   // 眼窩
+          for (const nx of [168, 192]) { f.beginPath(); f.ellipse(nx, 268, 4, 9, 0, 0, Math.PI * 2); f.fill(); }      // 鼻孔
+          f.beginPath(); f.ellipse(180, 372, 31, 60, 0, 0, Math.PI * 2); f.fill();                                    // 張大的嘴
+          f.lineWidth = 6; f.strokeStyle = '#000'; f.lineCap = 'round';
+          f.beginPath(); f.moveTo(112, 150); f.quadraticCurveTo(138, 128, 164, 146); f.moveTo(196, 146); f.quadraticCurveTo(222, 128, 248, 150); f.stroke();   // 眉
+          for (const sx of [-1, 1]) { f.beginPath(); f.moveTo(180 + sx * 100, 262); f.lineTo(180 + sx * 106, 322); f.moveTo(180 + sx * 118, 262); f.lineTo(180 + sx * 124, 322); f.stroke(); }   // 指縫
+        }
+        g.save(); g.globalAlpha = a; g.translate(w * 0.74 + Math.sin(el * 0.9) * 5, h * 0.05); const k = h * 0.8 / 560; g.scale(k, k);
+        g.drawImage(c.ghostCanvas, -180, 0); g.restore();
+      }
+    }
+    g.save();
+    g.translate(w * 0.36 + sx, h * 0.36 + sy); g.rotate(rot);
+    // 手的結構 (參考真人照片)：握拳，證件立在拳頭上方——證件下緣夾在「拇指 (在證件前面)」與「食指側面 (在證件後面)」之間；
+    // 四根手指彎曲、橫向疊在證件下方，指尖朝左；手背往右下方接手腕與袖子。
+    const skin0 = ghost ? '#2f5a43' : '#d6a07a', skinD0 = ghost ? '#1f3f2f' : '#b98059', skinL0 = ghost ? '#3a6b50' : '#e4b794';
+    const dm = (hx, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hx.substr(i, 2), 16) * f).toString(16).padStart(2, '0')).join('');   // 夜間壓暗
+    const nf = night ? (ghost ? 0.45 : c.glareMesh ? 0.45 : 0.5) : 1;
+    const skin = dm(skin0, nf), skinD = dm(skinD0, nf), skinL = dm(skinL0, nf), sleeve = dm('#4a6a8f', nf), cuff = dm('#e8e8e2', nf);
+    const cap = (x1, y1, x2, y2, r, col) => { g.strokeStyle = col; g.lineWidth = r * 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    // 前臂 + 袖口 (往右下方)
+    g.fillStyle = sleeve; g.beginPath(); g.moveTo(140, 330); g.lineTo(270, 330); g.lineTo(380, 700); g.lineTo(190, 700); g.closePath(); g.fill();
+    g.fillStyle = cuff; g.beginPath(); g.moveTo(138, 322); g.lineTo(272, 322); g.lineTo(279, 350); g.lineTo(134, 350); g.closePath(); g.fill();
+    g.fillStyle = skinD; g.beginPath(); g.moveTo(130, 160); g.lineTo(250, 160); g.lineTo(276, 330); g.lineTo(140, 330); g.closePath(); g.fill();   // 手腕
+    // 手背 (拳頭右半部)
+    g.fillStyle = skin; g.beginPath(); g.moveTo(40, 150); g.lineTo(215, 130); g.quadraticCurveTo(268, 200, 262, 320); g.lineTo(60, 360); g.closePath(); g.fill();
+    // 四根彎曲的手指，由上而下 (食指在最上，靠在證件後方)；指尖朝左
+    const fingers = [[-70, 158], [-50, 214], [-30, 270], [-12, 322]];
+    const sh = (x) => 150 - (150 - x) * 0.8;                  // 手指縮短 1/5 (指根固定在右側，指尖往右縮)
+    fingers.forEach(([x0, y], i) => {
+      const x = sh(x0);
+      cap(x, y, 150, y + 4, 26, i % 2 ? skin : skinL);
+      cap(x, y + 22, 150, y + 26, 3, skinD);                 // 指縫陰影
+      g.fillStyle = skinD; g.beginPath(); g.ellipse(sh(x0 + 62), y, 3, 18, 0, 0, Math.PI * 2); g.fill();   // 指節紋
+      g.fillStyle = skinD; g.beginPath(); g.ellipse(sh(x0 + 86), y, 3, 16, 0, 0, Math.PI * 2); g.fill();
+    });
+    // 證件 (下緣靠在四指上)
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 22; g.shadowOffsetY = 9;
+    g.drawImage(c.idCanvas, -210, -132);
+    g.shadowColor = 'transparent';
+    g.lineCap = 'butt';
+    g.restore();
+  }
+  if (c.kind !== 'none' && c.kind !== 'staffOk' && c.kind !== 'staffFake') {
     g.save();
     g.translate(w * 0.5, h * 0.5); g.rotate(-0.025);
     g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10;
@@ -714,10 +815,12 @@ function drawZoom(c) {
     // 在暫存畫布繪製後貼上，確保陰影套用
     const tmp = document.createElement('canvas'); tmp.width = 580; tmp.height = 436;
     drawSticker(tmp.getContext('2d'), 580, 436, c.kind, c.serial);
+    if (night) { const q = tmp.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 580, 436); }   // 夜間：停車證調暗
     g.drawImage(tmp, 0, 0);
     g.restore();
   }
-  if (c.glareMesh) {   // 反光車：反光會擋住停車證 (斜向亮帶 + 薄霧，只留部分縫隙可辨識)
+  if (c.glareMesh && night) {   // 夜間反光車：證件與手壓暗 (聚仙堂不論是否反光車都固定壓 95%)
+  } else if (c.glareMesh) {   // 反光車：反光會擋住停車證 (斜向亮帶 + 薄霧，只留部分縫隙可辨識)
     g.fillStyle = 'rgba(214,232,246,0.38)'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(244,250,255,0.88)';
     for (const [x, ww] of [[0.05, 0.16], [0.40, 0.10], [0.62, 0.20]]) { g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * (x + ww), 0); g.lineTo(w * (x + ww - 0.3), h); g.lineTo(w * (x - 0.3), h); g.fill(); }
@@ -750,7 +853,7 @@ function resetCarsAndState() {
   if (level?.fixed) { guard.x = BOOTH_GUARD.x; guard.z = BOOTH_GUARD.z; guard.yaw = -Math.PI / 2; guard.root.rotation.set(0, guard.yaw, 0); guard.root.position.set(guard.x, BOOTH_GUARD.y, guard.z); }
   Object.assign(S, {
     t: 0, score: 0, hp: 100, spawnTimer: 1.2, exitTimer: 4, spawnDelay: 1.0, tutIdx: 0, tutGood: 0, ending: false,
-    passOk: 0, passBad: 0, rejOk: 0, rejBad: 0, waitSec: 0, waitN: 0, rushes: 0, hits: 0, cause: null, cloudT: 0,
+    passOk: 0, passBad: 0, rejOk: 0, rejBad: 0, waitSec: 0, waitN: 0, rushes: 0, hits: 0, cause: null, cloudT: 0, walk: 0, sunSec: 0, danger: 0,
     tutSpawned: null, tutFinishing: false, inShade: false,
   });
   zoomHeld = false; zooming = false; zoomCar = null;
@@ -812,14 +915,17 @@ function startLevel(id) {
     rp.addEventListener('click', () => rp.classList.toggle('shut'));   // 整個規則框都可點，點一下收折/展開
   }
   document.body.classList.toggle('free', !!level.free);
+  $('rulesStaff').classList.toggle('hidden', !level.staff);
+  $('ownSchool').textContent = OWN_SCHOOL + '／附設醫院';
+  $('ruleOk').innerHTML = `✔ 綠色 · ${CURRENT_YEAR}年度 · 汽車證`; $('ruleNo').innerHTML = `✘ 未貼證　✘ 過期(${CURRENT_YEAR - 1})<br>✘ 機車專用　✘ 藍色訪客證`;
   setMsg('');
   updateHud();
   const body = level.tut
     ? `<p>跟著提示，練習一次完整的檢查流程：<b>移動 → 放大查看 → 放行／拒絕</b>。</p>
        <div class="ruleBox"><b>放行規則</b><br>✔ <span style="color:#7ee2a0">綠色</span>、<b>${CURRENT_YEAR}年度</b>、<b>汽車</b>停車證，貼在擋風玻璃左側（駕駛側）<br>
-       ✘ 沒貼證、過期（114）、機車專用、藍色訪客證 → 一律拒絕</div>`
+       ✘ 沒貼證、過期（${CURRENT_YEAR - 1}）、機車專用、藍色訪客證 → 一律拒絕</div>`
     : level.free ? `<p>${level.desc}</p>` : `<p>${level.desc}</p>
-       <div class="ruleBox">⏱ 本關時間 ${level.time} 秒<br>放行合規車輛 <b style="color:#7ee2a0">+10</b>　誤拒合規車輛 <b style="color:#ff9a90">−10</b>　放進違規車輛 <b style="color:#ff9a90">−15</b></div>`;
+       <div class="ruleBox">⏱ 本關時間 ${level.time} 秒<br>${level.staff ? `<span style="color:#ffd36b">🪪 新規則：沒貼停車證、但出示<b>員工識別證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校的員工證<b>拒絕</b>（要放大看校名！）</span><br>` : ''}放行合規車輛 <b style="color:#7ee2a0">+10</b>　誤拒合規車輛 <b style="color:#ff9a90">−10</b>　放進違規車輛 <b style="color:#ff9a90">−15</b></div>`;
   showScreen(`<div class="card"><h2>${level.name}</h2>${body}
     <div class="row"><button class="btn go" id="bGo">開始 <kbd>Enter</kbd></button><button class="btn alt" id="bBack">回主選單</button></div></div>`);
   $('bGo').onclick = beginPlay;
@@ -839,6 +945,37 @@ function beginPlay() {
   if (level.tut) setMsg(touchUI ? '歡迎來到校門！<br>' + JOY_TIP : '歡迎來到校門！第一輛車正在駛來…');
 }
 
+// ---------------------------------------------------------------- 現況 vs 理想校門 對照
+const RUN_KEY = 'schoolguard.runs.v2';   // v2：加入夜間關後關卡編號改變 (7 = 理想校門)
+function loadRuns() { try { return JSON.parse(localStorage.getItem(RUN_KEY) || '{}') || {}; } catch { return {}; } }
+function saveRun(lv, decided) {
+  if (!decided) return;
+  const runs = loadRuns();
+  runs[lv.id] = { n: decided, t: Math.min(S.t, lv.time), walk: S.walk, sun: S.sunSec, danger: S.danger, hits: S.hits, wait: S.waitN ? S.waitSec / S.waitN : 0 };
+  try { localStorage.setItem(RUN_KEY, JSON.stringify(runs)); } catch {}
+}
+// 第 2~6 關 (現況：警衛站在校門兩側) 與第 7 關 (中島式警衛亭) 的「每 10 輛車」平均值對照
+function compareHtml() {
+  const runs = loadRuns(), cur = runs[7];
+  const OLD_IDS = [2, 3, 4, 5, 6];
+  const old = OLD_IDS.map((i) => runs[i]).filter(Boolean);
+  if (!cur) return '';
+  if (!old.length) return '<div class="ruleBox">📊 <b>現況對照</b>：還沒有第 2～6 關（警衛站在校門兩側）的紀錄。先玩過那幾關，這裡就會並排顯示差異。</div>';
+  const sum = (k) => old.reduce((a, r) => a + r[k], 0), n = sum('n');
+  const per = (v, nn) => (nn ? (v / nn) * 10 : 0);
+  const rows = [
+    ['走動距離（公尺）', per(sum('walk'), n), per(cur.walk, cur.n)],
+    ['曝曬在烈日下（秒）', per(sum('sun'), n), per(cur.sun, cur.n)],
+    ['危險動作：離車頭過近（次）', per(sum('danger'), n), per(cur.danger, cur.n)],
+    ['被車輛撞到（次）', per(sum('hits'), n), per(cur.hits, cur.n)],
+  ];
+  const f = (v) => (v < 10 ? v.toFixed(1) : v.toFixed(0));
+  const body = rows.map(([lab, a, b]) => `<span>${lab}</span><b>${f(a)}　→　<span style="color:#7ee2a0">${f(b)}</span></b>`).join('');
+  return `<div class="ruleBox" style="margin-top:14px"><b>📊 現況 vs 中島式警衛亭</b>（每處理 10 輛車的平均）<br>
+    <span style="color:#9fb2c6;font-size:12px">現況 = 你玩過的第 ${old.length ? OLD_IDS.filter((i) => runs[i]).join('、') : ''} 關（共 ${n} 輛）；右邊 = 本關（${cur.n} 輛）。兩邊車流是隨機的，並非完全相同的車輛，僅供粗略比較。</span>
+    <div class="stats" style="margin:8px 0 2px">${body}</div></div>`;
+}
+
 function endLevel() {
   phase = 'result';
   zooming = false; $('zoom').classList.add('hidden');
@@ -852,24 +989,28 @@ function endLevel() {
   const RANKS = ['S', 'A', 'B', 'C'];
   if (waitDrop) rank = RANKS[Math.min(3, RANKS.indexOf(rank) + waitDrop)];
   const hasNext = level.id < LEVELS.length - 1;
+  const decided = total;
+  if (level.id >= 1 && level.id <= 7) saveRun(level, decided);
+  const cmp = level.id === 7 ? compareHtml() : '';
   showScreen(`<div class="card"><h2>${level.name}　結束</h2>
     <div class="rank">${rank}</div>
     <div style="color:#9fb2c6">判斷正確率 ${(acc * 100).toFixed(0)}%</div>
     ${waitDrop ? `<div style="color:#ff9b8a">車輛等候審核過久（平均 ${avgWait.toFixed(1)} 秒），評價降 ${waitDrop} 級</div>` : ''}
     <div class="stats">
       <span>總分</span><b>${S.score}</b>
-      <span>放行合規車輛</span><b>${S.passOk}</b>
-      <span>正確攔下違規車輛</span><b>${S.rejOk}</b>
-      <span>誤拒合規車輛</span><b>${S.rejBad}</b>
-      <span>誤放違規車輛</span><b>${S.passBad}</b>
+      <span>判斷結果</span><b>放行 ${S.passOk}・攔下 ${S.rejOk}・誤拒 ${S.rejBad}・誤放 ${S.passBad}</b>
       <span>等候審核累積秒數</span><b>${S.waitSec.toFixed(0)} 秒（平均 ${avgWait.toFixed(1)}）</b>
       ${level.impatient ? `<span>不耐煩闖入</span><b>${S.rushes}</b>` : ''}
       ${level.heat ? `<span>剩餘體力</span><b>${Math.round(S.hp)}</b>` : ''}
+      <span>警衛走動距離</span><b>${S.walk.toFixed(0)} 公尺</b>
+      ${level.heat ? `<span>曝曬在烈日下</span><b>${S.sunSec.toFixed(0)} 秒</b>` : ''}
+      ${level.fixed ? '' : `<span>危險動作（離車頭過近）</span><b>${S.danger} 次</b>`}
     </div>
+    ${cmp}
     <div class="row">${hasNext ? '<button class="btn go" id="bNext">下一關 <kbd>Enter</kbd></button>' : ''}
     <button class="btn" id="bAgain">再玩一次</button><button class="btn alt" id="bMenu">主選單</button></div></div>`);
   if (hasNext) $('bNext').onclick = () => { sfx.click(); startLevel(level.id + 1); };
-  if (level.id === 6) showScreenExtra('🎉 計分關卡全部完成！下一關「川流不息」是沒有任何任務的休閒模式。');
+  if (level.id === 7) showScreenExtra('🎉 計分關卡全部完成！下一關「川流不息」是沒有任何任務的休閒模式。');
   else if (!hasNext) showScreenExtra('🎉 全部關卡完成！感謝你守護校門的辛勞。');
   $('bAgain').onclick = () => { sfx.click(); startLevel(level.id); };
   $('bMenu').onclick = () => { sfx.click(); toMenu(); };
@@ -882,11 +1023,12 @@ function tutorialDone() {
     <p>你答對了 <b>${S.tutGood}</b> / ${TUT.length} 輛。</p>
     <div class="ruleBox">接下來的關卡：<br>
       ☁ 第 1 關：陰天，輕鬆練習<br>
-      ☀ 第 2 關：烈日！暴露在陽光下會掉體力，到<b>陰影</b>（地面較暗處）休息回血<br>
+      ☀ 第 2 關：烈日！暴露在陽光下會掉體力，到<b>陰影</b>（地面較暗處）休息回血；也會遇到沒貼證、出示<b>員工證</b>的車<br>
       ⛅ 第 3 關：雲朵飄移，陰影位置會跟著變動<br>
       😠 第 4 關：不耐煩的駕駛會自己衝進來，<b>別站在車道上</b><br>
       🚗 第 5 關：全部難度加上<b>出校門的車</b>，它們會擋住你的路<br>
-      🏢 第 6 關：理想校門——警衛室、擋桿，不用曬太陽，不用疲於奔命</div>
+      🌙 第 6 關：夜勤校門——不會中暑，但視線差、<b>隔熱紙超黑</b>的車看不清證件<br>
+      🏢 第 7 關：理想校門——警衛室、擋桿，不用曬太陽，不用疲於奔命</div>
     <div class="row"><button class="btn go" id="bNext">開始第一關 <kbd>Enter</kbd></button><button class="btn" id="bAgain">再練習一次</button><button class="btn alt" id="bMenu">主選單</button></div></div>`);
   $('bNext').onclick = () => { sfx.click(); startLevel(1); };
   $('bAgain').onclick = () => { sfx.click(); startLevel(0); };
@@ -1201,6 +1343,7 @@ function updateGuard(dt) {
   const len = Math.hypot(mx, mz);
   const moving = len > 0;
   if (moving) { mx /= len; mz /= len; }
+  if (moving && phase === 'play') S.walk += GUARD_SPEED * mag * dt;   // 警衛走動距離 (公尺)
   guard.x += (mx * GUARD_SPEED * mag + guard.kx) * dt;
   guard.z += (mz * GUARD_SPEED * mag + guard.kz) * dt;
   guard.kx *= Math.max(0, 1 - 6 * dt); guard.kz *= Math.max(0, 1 - 6 * dt);
@@ -1234,9 +1377,10 @@ function updateZoom(dt) {
   const can = phase === 'play' && c && c.ready && inZone(c);
   if (c && can) c.sawZone = true;
   const want = phase === 'play' && zoomHeld && can;
-  if (want && !zooming) { zooming = true; zoomCar = c; drawZoom(c); $('zoom').classList.remove('hidden'); sfx.zoom(); }
+  if (want && !zooming) { zooming = true; zoomCar = c; zoomT0 = performance.now(); drawZoom(c, performance.now()); $('zoom').classList.remove('hidden'); sfx.zoom(); }
   if (!want && zooming) { zooming = false; $('zoom').classList.add('hidden'); }
   if (zooming && c) c.zoomed = true;
+  if (zooming && c && (c.kind === 'staffOk' || c.kind === 'staffFake')) drawZoom(c, performance.now());   // 員工證：手拿著搖晃，每格重畫
   // 目前沒有車等著檢查：按住空白鍵不留著「待命」，否則下一輛車一停好就會自己彈出停車證
   if (zoomHeld && !zooming && !(c && c.ready)) { zoomHeld = false; if (zoomHintT <= 0) { zoomHintT = 1.5; toast('目前沒有等待檢查的車輛', 'info', guard.x, 2.3, guard.z); } }
   zoomHintT -= dt;
@@ -1250,6 +1394,7 @@ function updateHeat(dt) {
   if (!level.heat || phase !== 'play') return;
   const sh = shadeAt(guard.x, guard.z) > 0.5;
   S.inShade = sh;
+  if (!sh) S.sunSec += dt;   // 曝曬秒數
   S.hp = clamp(S.hp + (sh ? RECOVER : -DRAIN) * dt, 0, 100);
   if (S.hp <= 0) die('heat');
 }
@@ -1353,7 +1498,7 @@ function update(dt) {
     if (level.free) {   // 交通迷：排在最前面、停好的車自動通過審查
       const c0 = lane[0];
       if (c0 && c0.ready) { c0.autoT = (c0.autoT || 0) + dt; if (c0.autoT > 1.0) decide(true); }
-    } else { updateZoom(dt); updateHeat(dt); }
+    } else { updateZoom(dt); updateHeat(dt); updateDanger(dt); }
   }
   if (phase === 'play' || phase === 'dead' || phase === 'result') {
     updateCars(dt);

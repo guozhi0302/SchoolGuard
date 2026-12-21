@@ -134,9 +134,10 @@
   <div id="rules" class="panel">
     <h4 id="rulesHead">放行規則 <span id="rulesArrow">▾</span></h4>
     <div id="rulesBody">
-    <div class="ok">✔ 綠色 · 115年度 · 汽車證</div>
-    <div class="no">✘ 未貼證　✘ 過期(114)<br>✘ 機車專用　✘ 藍色訪客證</div>
+    <div class="ok" id="ruleOk">✔ 綠色 · 汽車證</div>
+    <div class="no" id="ruleNo">✘ 未貼證　✘ 過期<br>✘ 機車專用　✘ 藍色訪客證</div>
     <div style="margin-top:4px;color:#9fb2c6;font-size:12px">證貼在擋風玻璃<b>左側</b>(駕駛側)</div>
+    <div id="rulesStaff" class="hidden" style="margin-top:4px;font-size:12px;color:#ffd36b">沒貼證但有<b>員工證</b>：<br>本校（<span id="ownSchool"></span>）→ 放行　其他學校 → 拒絕</div>
     </div>
   </div>
   <div id="msg" class="panel hidden"></div>
