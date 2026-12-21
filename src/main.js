@@ -944,6 +944,20 @@ function trafficLimitS(c) {
   return lim;
 }
 
+// 進場的左轉車 (route 1/7，從 +X 側朝 -X 行駛、左轉橫越近側兩條往 +X 的線道)：轉彎前先看對向來車，有車快到路口就停在彎道起點外等
+function leftTurnBlocked(c) {
+  const a0 = S_ARC0[c.route], p0 = poseAt(a0, c.route), xe = -2.7;   // 彎道起點的 x / 彎道終點 (進校門車道) 的 x
+  for (const q of traffic) {
+    const pz = q.root.position.z, px = q.root.position.x;
+    if (pz !== LANE_Z[0] && pz !== LANE_Z[1]) continue;              // 只看往 +X 的對向線道
+    if (q.wait) continue;                                            // 在停止線前等紅燈的車不算
+    if (px < xe - 28 || px > p0.x + 4) continue;                      // 太遠、或已經通過路口
+    if (q.vc < 2 && px < xe - 8) continue;                           // 龜速爬行且離路口還遠：不算
+    return true;
+  }
+  return false;
+}
+
 // 出校門的車要先讓馬路車流：右轉要併入近側外線道 (LANE_Z[0]) (前方 14 m ~ 後方 22 m 有車就等)，左轉要橫越近側兩線道並併入 z=-39 線道
 function exitMustYield(c) {
   for (const q of traffic) {
@@ -980,6 +994,10 @@ function updateCars(dt) {
     if (Math.abs(lx) < c.Wd / 2 + 0.55 && lz > 0) c.ts = Math.min(c.ts, c.s + Math.max(0, lz - c.L / 2 - 0.55));
     if (level.free && c.s < S_ARC1) c.ts = Math.min(c.ts, trafficLimitS(c));
     else if (c.s < S_ARC0[c.route]) c.ts = Math.min(c.ts, trafficLimitS(c));   // 前方有背景車流：跟車
+    if (level.free && c.state === 'queue' && c.route % 6 === 1) {   // 左轉：對向有車就先等 (已進入彎道的車不受影響)
+      const lim = S_ARC0[c.route] - c.L / 2 - 1.2;
+      if (c.s <= lim + 0.4 && leftTurnBlocked(c)) c.ts = Math.min(c.ts, Math.max(lim, c.s));
+    }
     c.sigHold = false;
     if (level.free && c.state === 'queue' && c.s < S_ARC0[c.route]) {   // 紅綠燈：進場車在路口外的停止線前等
       const dir = c.route % 6 === 0 ? 1 : -1, line = dir > 0 ? SIG.lineA : SIG.lineB;
