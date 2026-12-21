@@ -5,7 +5,7 @@ export const KINDS = ['valid', 'expired', 'motor', 'visitor', 'none', 'staffOk',
 // 員工識別證 (第二關起)：沒貼停車證、但出示員工證——本校 (逸仙大學) 放行，其他學校一律拒絕
 export const OWN_SCHOOL = '逸仙醫學大學';   // 逸仙 = 中山先生的號
 export const OWN_SCHOOLS = [[OWN_SCHOOL, '#1f7a41'], [OWN_SCHOOL + '附設醫院', '#17756f']];   // 本校與附設醫院的員工證都放行
-export const GHOST_SCHOOL = ['聚仙堂', '#2b4a3a'];   // 只在夜間關出現的外校
+export const GHOST_SCHOOL = ['紙仙壇', '#2b4a3a'];   // 只在夜間關出現的外校
 export const FAKE_SCHOOLS = [['國立逸仙大學', '#1f4c97'], ['逸仙科學院', '#8a1f2d'], ['迄汕大學', '#7a4b1f']];
 
 const FONT = "'Noto Sans TC','Microsoft JhengHei','PingFang TC',sans-serif";
@@ -98,7 +98,7 @@ export function drawStaffId(ctx, w, h, school, color, serial = 'A0231') {
   // 校徽 + 校名
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w * 0.085, h * 0.135, h * 0.095, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = color; ctx.font = `900 ${h * 0.13}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(school[0], w * 0.085, h * 0.142);
+  ctx.fillText(school.replace(/^國立/, '')[0], w * 0.085, h * 0.142);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
   const fs = school.length > 8 ? h * 0.088 : school.length > 6 ? h * 0.115 : h * 0.15;
   ctx.font = `900 ${fs}px ${FONT}`; ctx.fillText(school, w * 0.17, h * 0.115);
@@ -111,7 +111,7 @@ export function drawStaffId(ctx, w, h, school, color, serial = 'A0231') {
   ctx.fillStyle = '#222'; ctx.font = `800 ${h * 0.115}px ${FONT}`;
   const names = ['陳怡君', '林志明', '張雅婷', '黃建宏', '李淑芬', '吳俊傑'];
   const n = serial.charCodeAt(serial.length - 1) % names.length;
-  ctx.fillText(school === '聚仙堂' ? '？？？' : names[n], w * 0.36, h * 0.42);
+  ctx.fillText(school === '紙仙壇' ? '？？？' : names[n], w * 0.36, h * 0.42);
   ctx.font = `600 ${h * 0.085}px ${FONT}`; ctx.fillStyle = '#444';
   ctx.fillText(['護理部', '總務處', '醫學系', '資訊室', '行政中心', '藥劑部'][n], w * 0.36, h * 0.56);
   ctx.fillText('編號 ' + serial, w * 0.36, h * 0.69);

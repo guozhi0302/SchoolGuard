@@ -128,7 +128,7 @@ const LEVELS = [
   { id: 5, staff: 0.18, name: '第五關｜車水馬龍', env: 'sun', shade: 'clouds', heat: true, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
     desc: '烈日、飄動的雲、不耐煩的駕駛——現在<b>校園裡也有車要出校門</b>。出校的車不用檢查、也不會撞到警衛，但它們走在車道右側（你常站的位置），<b>會擋住你的去路</b>；遇到你擋路它們會停下來等。' },
   { id: 6, staff: 0.18, rule: '🌙 夜間的停車證與員工證都比白天暗，看不清楚時，要走近、放大再仔細確認。', name: '第六關｜夜勤校門', env: 'night', shade: 'none', heat: false, time: 120, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5, exits: [8, 13],
-    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，越靠近越看不到車內。不耐煩的駕駛和出校的車依然在，小心車燈照不到的地方。' },
+    desc: '夜幕低垂，不會再中暑了——但<b>視線很差</b>，路燈只照亮校門口。部分車輛貼了<b>超黑的隔熱紙</b>，車內特別暗。不耐煩的駕駛和出校的車依然在，小心車燈照不到的地方。' },
   { id: 7, staff: 0.18, name: '第七關｜理想校門', env: 'sun', shade: 'none', heat: false, time: 120, spawn: [5, 8], fixed: true, laneOff: -2.6, exitOff: 0.2, impatient: 0.45, patience: 7, noRush: true, exits: [8, 13],
     desc: '校門改建成<b>中島式警衛室</b>：你待在冷氣警衛室裡（不用曬太陽），進場車道設有<b>擋桿</b>，選擇「放行」才會升起。不耐煩的駕駛還是會按喇叭、發抖，但<b>衝不進來</b>。<br>改善動線、改善工作環境' },
   { id: 8, name: '川流不息', env: 'sun', shade: 'none', heat: false, free: true, fixed: true, laneOff: -2.6, exitOff: 0.2, spawn: [5, 9], exits: [6, 11],
@@ -289,8 +289,10 @@ function newSerial() { return 'ABCDEFGH'[Math.floor(Math.random() * 8)] + String
 function spawnLaneCar(spec) {
   const type = spec?.type || wpick(CAR_TYPES);
   const color = spec?.color || pick(CAR_COLORS);
-  const kind = spec?.kind || (level.free ? 'valid' : level.staff && Math.random() < level.staff ? (Math.random() < 0.5 ? 'staffOk' : 'staffFake') : wpick(KIND_W));
-  const school = kind === 'staffOk' ? pick(OWN_SCHOOLS) : kind === 'staffFake' ? pick(level.env === 'night' ? [...FAKE_SCHOOLS, GHOST_SCHOOL] : FAKE_SCHOOLS) : null;
+  const forceGhost = level.env === 'night' && !spec && !S.ghostSeen && S.t >= S.ghostAt;   // 夜勤校門：紙仙壇至少出現一次
+  const kind = forceGhost ? 'staffFake' : spec?.kind || (level.free ? 'valid' : level.staff && Math.random() < level.staff ? (Math.random() < 0.5 ? 'staffOk' : 'staffFake') : wpick(KIND_W));
+  const school = forceGhost ? GHOST_SCHOOL : kind === 'staffOk' ? pick(OWN_SCHOOLS) : kind === 'staffFake' ? pick(level.env === 'night' ? [...FAKE_SCHOOLS, GHOST_SCHOOL] : FAKE_SCHOOLS) : null;
+  if (school === GHOST_SCHOOL) S.ghostSeen = true;
   const glare = !spec && !level.tut && !level.free && Math.random() < 0.4;
   const o = makeCarObject(type, color, kind, glare);
   const c = {
@@ -748,14 +750,14 @@ function drawZoom(c, tms = 0) {
     const t = tms / 1000;
     const sx = Math.sin(t * 2.1) * 9 + Math.sin(t * 3.7 + 1) * 4, sy = Math.sin(t * 1.6 + 0.8) * 6 + Math.sin(t * 4.1) * 2, rot = -0.06 + Math.sin(t * 1.9 + 0.4) * 0.045;
     if (!c.idCanvas) { c.idCanvas = document.createElement('canvas'); c.idCanvas.width = 420; c.idCanvas.height = 264; drawStaffId(c.idCanvas.getContext('2d'), 420, 264, c.school[0], c.school[1], c.serial);
-      if (night || c.school[0] === GHOST_SCHOOL[0]) { const q = c.idCanvas.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.school[0] === GHOST_SCHOOL[0] ? 'rgba(3,9,6,0.95)' : c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 420, 264); q.globalCompositeOperation = 'source-over'; } }   // 聚仙堂的證件：暗到幾乎看不清
+      if (night || c.school[0] === GHOST_SCHOOL[0]) { const q = c.idCanvas.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.school[0] === GHOST_SCHOOL[0] ? 'rgba(3,9,6,0.95)' : c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 420, 264); q.globalCompositeOperation = 'source-over'; } }   // 紙仙壇的證件：暗到幾乎看不清
     const ghost = c.school && c.school[0] === GHOST_SCHOOL[0];
-    if (ghost) {   // 聚仙堂：看超過 1 秒，擋風玻璃上隱約透出墨綠色的「吶喊」臉
+    if (ghost) {   // 紙仙壇：看超過 1 秒，擋風玻璃上隱約透出墨綠色的「吶喊」臉
       const el = (tms - zoomT0) / 1000, a = Math.max(0, Math.min(1, (el - 1) / 1.6)) * 0.26;
       if (a > 0) {
         if (!c.ghostCanvas) {
           const fc = c.ghostCanvas = document.createElement('canvas'); fc.width = 360; fc.height = 560;
-          const f = fc.getContext('2d'); f.fillStyle = '#1d4a35';
+          const f = fc.getContext('2d'); f.fillStyle = '#35575f';
           f.beginPath(); f.moveTo(180, 16);
           f.bezierCurveTo(262, 16, 292, 120, 280, 230); f.bezierCurveTo(272, 330, 232, 420, 180, 500);
           f.bezierCurveTo(128, 420, 88, 330, 80, 230); f.bezierCurveTo(68, 120, 98, 16, 180, 16); f.fill();
@@ -779,7 +781,7 @@ function drawZoom(c, tms = 0) {
     g.translate(w * 0.36 + sx, h * 0.36 + sy); g.rotate(rot);
     // 手的結構 (參考真人照片)：握拳，證件立在拳頭上方——證件下緣夾在「拇指 (在證件前面)」與「食指側面 (在證件後面)」之間；
     // 四根手指彎曲、橫向疊在證件下方，指尖朝左；手背往右下方接手腕與袖子。
-    const skin0 = ghost ? '#2f5a43' : '#d6a07a', skinD0 = ghost ? '#1f3f2f' : '#b98059', skinL0 = ghost ? '#3a6b50' : '#e4b794';
+    const skin0 = ghost ? '#4a6a72' : '#d6a07a', skinD0 = ghost ? '#34505a' : '#b98059', skinL0 = ghost ? '#58797f' : '#e4b794';   // 紙仙壇：介於藍綠之間的灰青色
     const dm = (hx, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hx.substr(i, 2), 16) * f).toString(16).padStart(2, '0')).join('');   // 夜間壓暗
     const nf = night ? (ghost ? 0.45 : c.glareMesh ? 0.45 : 0.5) : 1;
     const skin = dm(skin0, nf), skinD = dm(skinD0, nf), skinL = dm(skinL0, nf), sleeve = dm('#4a6a8f', nf), cuff = dm('#e8e8e2', nf);
@@ -819,7 +821,7 @@ function drawZoom(c, tms = 0) {
     g.drawImage(tmp, 0, 0);
     g.restore();
   }
-  if (c.glareMesh && night) {   // 夜間反光車：證件與手壓暗 (聚仙堂不論是否反光車都固定壓 95%)
+  if (c.glareMesh && night) {   // 夜間反光車：證件與手壓暗 (紙仙壇不論是否反光車都固定壓 95%)
   } else if (c.glareMesh) {   // 反光車：反光會擋住停車證 (斜向亮帶 + 薄霧，只留部分縫隙可辨識)
     g.fillStyle = 'rgba(214,232,246,0.38)'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(244,250,255,0.88)';
@@ -852,7 +854,7 @@ function resetCarsAndState() {
   guard.root.rotation.set(0, guard.yaw, 0); guard.root.position.set(guard.x, 0, guard.z);
   if (level?.fixed) { guard.x = BOOTH_GUARD.x; guard.z = BOOTH_GUARD.z; guard.yaw = -Math.PI / 2; guard.root.rotation.set(0, guard.yaw, 0); guard.root.position.set(guard.x, BOOTH_GUARD.y, guard.z); }
   Object.assign(S, {
-    t: 0, score: 0, hp: 100, spawnTimer: 1.2, exitTimer: 4, spawnDelay: 1.0, tutIdx: 0, tutGood: 0, ending: false,
+    ghostSeen: false, ghostAt: rand(30, 65), t: 0, score: 0, hp: 100, spawnTimer: 1.2, exitTimer: 4, spawnDelay: 1.0, tutIdx: 0, tutGood: 0, ending: false,
     passOk: 0, passBad: 0, rejOk: 0, rejBad: 0, waitSec: 0, waitN: 0, rushes: 0, hits: 0, cause: null, cloudT: 0, walk: 0, sunSec: 0, danger: 0,
     tutSpawned: null, tutFinishing: false, inShade: false,
   });
