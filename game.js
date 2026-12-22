@@ -3884,7 +3884,7 @@ void main(){
     ${t?`<div style="color:#ff9b8a">\u8ECA\u8F1B\u7B49\u5019\u5BE9\u6838\u904E\u4E45\uFF08\u5E73\u5747 ${P.toFixed(1)} \u79D2\uFF09\uFF0C\u8A55\u50F9\u964D ${t} \u7D1A</div>`:""}
     <div class="stats">
       <span>\u7E3D\u5206</span><b>${q.score}</b>
-      <span>\u5224\u65B7\u7D50\u679C</span><b>\u653E\u884C ${q.passOk}\u30FB\u6514\u4E0B ${q.rejOk}\u30FB\u8AA4\u62D2 ${q.rejBad}\u30FB\u8AA4\u653E ${q.passBad}</b>
+      <span>\u5224\u65B7\u7D50\u679C</span><b class="jr"><i>\u653E\u884C ${q.passOk}</i><i>\u6514\u4E0B ${q.rejOk}</i><i>\u8AA4\u62D2 ${q.rejBad}</i><i>\u8AA4\u653E ${q.passBad}</i></b>
       <span>\u7B49\u5019\u5BE9\u6838\u7D2F\u7A4D\u79D2\u6578</span><b>${q.waitSec.toFixed(0)} \u79D2\uFF08\u5E73\u5747 ${P.toFixed(1)}\uFF09</b>
       ${Z.impatient?`<span>\u4E0D\u8010\u7169\u95D6\u5165</span><b>${q.rushes}</b>`:""}
       ${Z.heat?`<span>\u5269\u9918\u9AD4\u529B</span><b>${Math.round(q.hp)}</b>`:""}

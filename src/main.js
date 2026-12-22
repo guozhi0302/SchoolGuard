@@ -1010,7 +1010,7 @@ function endLevel() {
     ${waitDrop ? `<div style="color:#ff9b8a">車輛等候審核過久（平均 ${avgWait.toFixed(1)} 秒），評價降 ${waitDrop} 級</div>` : ''}
     <div class="stats">
       <span>總分</span><b>${S.score}</b>
-      <span>判斷結果</span><b>放行 ${S.passOk}・攔下 ${S.rejOk}・誤拒 ${S.rejBad}・誤放 ${S.passBad}</b>
+      <span>判斷結果</span><b class="jr"><i>放行 ${S.passOk}</i><i>攔下 ${S.rejOk}</i><i>誤拒 ${S.rejBad}</i><i>誤放 ${S.passBad}</i></b>
       <span>等候審核累積秒數</span><b>${S.waitSec.toFixed(0)} 秒（平均 ${avgWait.toFixed(1)}）</b>
       ${level.impatient ? `<span>不耐煩闖入</span><b>${S.rushes}</b>` : ''}
       ${level.heat ? `<span>剩餘體力</span><b>${Math.round(S.hp)}</b>` : ''}

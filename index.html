@@ -72,8 +72,12 @@
   .btn:hover { filter:brightness(1.15); }
   .btn.alt { background:#3a4656; } .btn.go { background:#1f9d55; } .btn.small { padding:8px 16px; font-size:15px; }
   .keys { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; text-align:left; margin:16px auto 4px; width:fit-content; font-size:14px; color:#cfd9e4; }
-  .stats { display:grid; grid-template-columns:1fr auto; gap:5px 24px; text-align:left; margin:14px auto; width:fit-content; font-size:16px; }
-  .stats b { text-align:right; }
+  .stats { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 24px; text-align:left; margin:14px auto; width:fit-content; max-width:100%; font-size:16px; }
+  .stats > span { white-space:nowrap; }
+  .stats b { text-align:right; overflow-wrap:anywhere; }
+  .stats .jr i { font-style:normal; white-space:nowrap; } .stats .jr i + i::before { content:'・'; }
+  body.portrait .stats .jr i, body.portrait .stats .jr i + i { display:block; } body.portrait .stats .jr i + i::before { content:none; }
+  @media (max-width:560px) { .stats .jr i { display:block; } .stats .jr i + i::before { content:none; } }
   .rank { font-size:64px; font-weight:900; color:#ffd36b; line-height:1; margin:6px 0; }
   .ruleBox { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 14px; margin-top:12px; text-align:left; font-size:14px; line-height:1.7; }
   /* ---- 手機 / 窄螢幕：虛擬搖桿與大按鈕 ---- */
