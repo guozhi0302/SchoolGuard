@@ -79,6 +79,11 @@
   /* 直式／窄螢幕：四項統計兩個一行 (放行・攔下 / 誤拒・誤放) */
   body.portrait .stats .jr i:nth-child(2)::after, body.portrait .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } body.portrait .stats .jr i:nth-child(3)::before { content:none; }
   @media (max-width:560px) { .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } .stats .jr i:nth-child(3)::before { content:none; } }
+  body.portrait .stats { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 12px; width:100%; }
+  body.portrait .stats > span { white-space:normal; } body.portrait .stats b { white-space:normal; }
+  body.portrait .stats .sub { display:block; font-size:.85em; font-weight:400; opacity:.85; }
+  body.portrait .stats b .sub { text-align:right; }
+  @media (max-width:560px) { .stats { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 12px; width:100%; } .stats > span, .stats b { white-space:normal; } .stats .sub { display:block; font-size:.85em; font-weight:400; opacity:.85; } }
   .rank { font-size:64px; font-weight:900; color:#ffd36b; line-height:1; margin:6px 0; }
   .ruleBox { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 14px; margin-top:12px; text-align:left; font-size:14px; line-height:1.7; }
   /* ---- 手機 / 窄螢幕：虛擬搖桿與大按鈕 ---- */

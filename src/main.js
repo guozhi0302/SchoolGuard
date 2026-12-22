@@ -977,8 +977,8 @@ function compareHtml() {
   const per = (v, nn) => (nn ? (v / nn) * 10 : 0);
   const rows = [
     ['走動距離（公尺）', per(sum('walk'), n), per(cur.walk, cur.n)],
-    ['曝曬在烈日下（秒）', per(sum('sun'), n), per(cur.sun, cur.n)],
-    ['危險動作：離車頭過近（次）', per(sum('danger'), n), per(cur.danger, cur.n)],
+    ['烈日曝曬（秒）', per(sum('sun'), n), per(cur.sun, cur.n)],
+    ['離車頭過近（次）', per(sum('danger'), n), per(cur.danger, cur.n)],
     ['被車輛撞到（次）', per(sum('hits'), n), per(cur.hits, cur.n)],
   ];
   const f = (v) => (v < 10 ? v.toFixed(1) : v.toFixed(0));
@@ -1011,12 +1011,12 @@ function endLevel() {
     <div class="stats">
       <span>總分</span><b>${S.score}</b>
       <span>判斷結果</span><b class="jr"><i>放行 ${S.passOk}</i><i>攔下 ${S.rejOk}</i><i>誤拒 ${S.rejBad}</i><i>誤放 ${S.passBad}</i></b>
-      <span>等候審核累積秒數</span><b>${S.waitSec.toFixed(0)} 秒（平均 ${avgWait.toFixed(1)}）</b>
+      <span>等候審核平均</span><b>${avgWait.toFixed(1)} 秒<span class="sub">（累積 ${S.waitSec.toFixed(0)} 秒）</span></b>
       ${level.impatient ? `<span>不耐煩闖入</span><b>${S.rushes}</b>` : ''}
       ${level.heat ? `<span>剩餘體力</span><b>${Math.round(S.hp)}</b>` : ''}
-      <span>警衛走動距離</span><b>${S.walk.toFixed(0)} 公尺</b>
-      ${level.heat ? `<span>曝曬在烈日下</span><b>${S.sunSec.toFixed(0)} 秒</b>` : ''}
-      ${level.fixed ? '' : `<span>危險動作（離車頭過近）</span><b>${S.danger} 次</b>`}
+      <span>走動距離</span><b>${S.walk.toFixed(0)} 公尺</b>
+      ${level.heat ? `<span>烈日曝曬</span><b>${S.sunSec.toFixed(0)} 秒</b>` : ''}
+      ${level.fixed ? '' : `<span>離車頭過近<span class="sub">（危險！）</span></span><b>${S.danger} 次</b>`}
     </div>
     ${cmp}
     <div class="row">${hasNext ? '<button class="btn go" id="bNext">下一關 <kbd>Enter</kbd></button>' : ''}
