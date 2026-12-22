@@ -17,7 +17,7 @@
   #hud { position:fixed; top:0; left:0; right:0; bottom:auto; height:var(--vvh, 100%); pointer-events:none; z-index:10; }   /* iOS Safari 底部網址列會蓋住 fixed 的底部：--vvh 由 JS 依實際可視高度設定 */
   #btnDN { display:none; position:absolute; left:14px; top:74px; padding:8px 14px; font:inherit; font-size:14px; color:#fff; border-radius:12px; cursor:pointer; pointer-events:auto; background:var(--ui); border:1px solid var(--line); backdrop-filter:blur(4px); -webkit-tap-highlight-color:transparent; }
   body.free #btnDN { display:block; }
-  body.touch #btnDN { left:60px; top:84px; padding:6px 10px; font-size:13px; }
+  body.touch #btnDN { left:8px; top:50px; padding:4px 10px; font-size:13px; line-height:1.3; }   /* 手機：放在標題與暫停鈕之間 */
   .panel { background:var(--ui); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(4px); }
   #hudL { position:absolute; left:14px; top:14px; padding:10px 14px; min-width:170px; line-height:1.55; }
   #lvlName { font-weight:700; font-size:15px; color:#ffd36b; }
@@ -76,14 +76,9 @@
   .stats > span { white-space:nowrap; }
   .stats b { text-align:right; overflow-wrap:anywhere; }
   .stats .jr i { font-style:normal; white-space:nowrap; } .stats .jr i + i::before { content:'・'; }
-<<<<<<< HEAD
   /* 直式／窄螢幕：四項統計兩個一行 (放行・攔下 / 誤拒・誤放) */
   body.portrait .stats .jr i:nth-child(2)::after, body.portrait .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } body.portrait .stats .jr i:nth-child(3)::before { content:none; }
   @media (max-width:560px) { .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } .stats .jr i:nth-child(3)::before { content:none; } }
-=======
-  body.portrait .stats .jr i, body.portrait .stats .jr i + i { display:block; } body.portrait .stats .jr i + i::before { content:none; }
-  @media (max-width:560px) { .stats .jr i { display:block; } .stats .jr i + i::before { content:none; } }
->>>>>>> adf91543fba47c83634d510f3c5e11e8c104f977
   .rank { font-size:64px; font-weight:900; color:#ffd36b; line-height:1; margin:6px 0; }
   .ruleBox { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 14px; margin-top:12px; text-align:left; font-size:14px; line-height:1.7; }
   /* ---- 手機 / 窄螢幕：虛擬搖桿與大按鈕 ---- */
