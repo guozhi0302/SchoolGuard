@@ -76,8 +76,14 @@
   .stats > span { white-space:nowrap; }
   .stats b { text-align:right; overflow-wrap:anywhere; }
   .stats .jr i { font-style:normal; white-space:nowrap; } .stats .jr i + i::before { content:'・'; }
+<<<<<<< HEAD
+  /* 直式／窄螢幕：四項統計兩個一行 (放行・攔下 / 誤拒・誤放) */
+  body.portrait .stats .jr i:nth-child(2)::after, body.portrait .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } body.portrait .stats .jr i:nth-child(3)::before { content:none; }
+  @media (max-width:560px) { .stats .jr i:nth-child(2)::after { content:'\A'; white-space:pre; } .stats .jr i:nth-child(3)::before { content:none; } }
+=======
   body.portrait .stats .jr i, body.portrait .stats .jr i + i { display:block; } body.portrait .stats .jr i + i::before { content:none; }
   @media (max-width:560px) { .stats .jr i { display:block; } .stats .jr i + i::before { content:none; } }
+>>>>>>> adf91543fba47c83634d510f3c5e11e8c104f977
   .rank { font-size:64px; font-weight:900; color:#ffd36b; line-height:1; margin:6px 0; }
   .ruleBox { background:rgba(255,255,255,.07); border-radius:12px; padding:10px 14px; margin-top:12px; text-align:left; font-size:14px; line-height:1.7; }
   /* ---- 手機 / 窄螢幕：虛擬搖桿與大按鈕 ---- */
