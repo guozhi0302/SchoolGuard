@@ -1197,6 +1197,7 @@ function updateCars(dt) {
     if (level.free && c.state === 'queue' && c.ts < c.s) c.ts = c.s;   // 交通迷：等紅燈的車被排到隊伍後面時，前一輛車其實在它後面；目標點不能比目前位置更後面 (否則車子會一路倒退、被推到幾萬公尺外而消失)
   });
   for (const c of [...cars]) {
+    if (level.free && c.state === 'queue' && c.s < -40) { removeCar(c); continue; }   // 保險：交通迷的進場車若被推到出生點很後面 (異常)，直接回收，不讓它占住進場隊列、擋住後面的車
     if (c.state === 'queue') {
       const dist = c.ts - c.s;
       if (dist > 0.03) {
