@@ -1158,6 +1158,14 @@ function updateCars(dt) {
   const exitBusy = cars.some((x) => x.state === 'exiting' && !(x.holdS !== undefined && x.s <= x.holdS + 0.3) && x.s >= EXIT_INFO[x.route - 2].sGate - x.L / 2 - 1 && x.s <= EXIT_INFO[x.route - 2].sArcEnd + x.L / 2);
   const inBusy = inBusyNow();
   if (level.free) lane.sort((a, b) => (a.sigHold ? 1 : 0) - (b.sigHold ? 1 : 0));   // 在路口外等紅燈的車排到後面，不擋住其他路線的車
+  if (level.free) {   // 同一條路線 (同一線道) 的車，要照實際的前後順序排隊：否則「排到後面的等紅燈車」會讓空間上在它後面的車跑到它前面，直接穿過它開到停止線
+    for (let fam = 0; fam < 2; fam++) {
+      const idx = [];
+      lane.forEach((c, i) => { if (c.route % 6 === fam) idx.push(i); });
+      const cs = idx.map((i) => lane[i]).sort((p, q) => q.s - p.s);
+      idx.forEach((i, k) => { lane[i] = cs[k]; });
+    }
+  }
   lane.forEach((c, i) => {
     c.ts = i === 0 ? (level.fixed ? FRONT_S6 : FRONT_S) - c.L / 2 + c.stopD : Math.min(lane[i - 1].ts - lane[i - 1].L / 2 - GAP - c.L / 2, lane[i - 1].s - (lane[i - 1].L + c.L) / 2 - 0.6);   // 前車臨時煞停時，後車也不能壓上去
     // 警衛站在車前方時，車輛會在撞到警衛前停下 (只往前限制，不會倒車)
@@ -1334,10 +1342,11 @@ function updateSpawn(dt) {
     }
   }
   S.spawnTimer -= dt;
-  if (S.spawnTimer <= 0 && lane.length < 4) {
+  if (S.spawnTimer <= 0 && lane.length < (level.free ? 3 : 4)) {   // 交通迷：校門外最多排 3 輛，免得進場車排到路上擋住車流
     if (level.free && traffic.some((q) => { const w = 7.5; return (Math.abs(q.root.position.x + 70) < w * 1.6 && Math.abs(q.root.position.z + 24.75) < 3.6) || (Math.abs(q.root.position.x - 70) < w * 1.6 && Math.abs(q.root.position.z + 30.25) < 3.6); })) { S.spawnTimer = 0.4; return; }   // 出生點附近有背景車流：等一下再進場
     spawnLaneCar();
-    S.spawnTimer = rand(level.spawn[0], level.spawn[1]);
+    // 交通迷：進場間隔隨機 (指數分布，有時連著來、有時隔很久)，不是固定節奏、也不是一有空位就一起湧進來
+    S.spawnTimer = level.free ? clamp(-Math.log(1 - Math.random()) * 9, 3, 32) : rand(level.spawn[0], level.spawn[1]);
   }
 }
 
