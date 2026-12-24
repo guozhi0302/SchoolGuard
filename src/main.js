@@ -631,6 +631,7 @@ function initTouch() {
   base.addEventListener('pointermove', (e) => { if (joy.id === e.pointerId) set(e); });
   base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
   $('btnPause').addEventListener('click', () => togglePause());
+  $('lvlName').addEventListener('click', () => { if (phase === 'play') togglePause(); });   // 點關卡名稱也能暫停 (再從暫停選單重新開始或回主選單選關)
   window.addEventListener('resize', applyTouchUI);
   window.addEventListener('orientationchange', applyTouchUI);
   mqCoarse.addEventListener?.('change', applyTouchUI);
