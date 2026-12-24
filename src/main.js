@@ -752,7 +752,7 @@ function drawZoom(c, tms = 0) {
     const t = tms / 1000;
     const sx = Math.sin(t * 2.1) * 9 + Math.sin(t * 3.7 + 1) * 4, sy = Math.sin(t * 1.6 + 0.8) * 6 + Math.sin(t * 4.1) * 2, rot = -0.06 + Math.sin(t * 1.9 + 0.4) * 0.045;
     if (!c.idCanvas) { c.idCanvas = document.createElement('canvas'); c.idCanvas.width = 420; c.idCanvas.height = 264; drawStaffId(c.idCanvas.getContext('2d'), 420, 264, c.school[0], c.school[1], c.serial);
-      if (night || c.school[0] === GHOST_SCHOOL[0]) { const q = c.idCanvas.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.school[0] === GHOST_SCHOOL[0] ? 'rgba(3,9,6,0.95)' : c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 420, 264); q.globalCompositeOperation = 'source-over'; } }   // 紙仙壇的證件：暗到幾乎看不清
+      if (night || c.school[0] === GHOST_SCHOOL[0]) { const q = c.idCanvas.getContext('2d'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = c.school[0] === GHOST_SCHOOL[0] ? 'rgba(3,9,6,0.9)' : c.glareMesh ? 'rgba(3,9,6,0.88)' : 'rgba(4,8,14,0.5)'; q.fillRect(0, 0, 420, 264); q.globalCompositeOperation = 'source-over'; } }   // 紙仙壇的證件：壓暗 90%
     const ghost = c.school && c.school[0] === GHOST_SCHOOL[0];
     if (ghost) {   // 紙仙壇：看超過 1 秒，擋風玻璃上隱約透出墨綠色的「吶喊」臉
       const el = (tms - zoomT0) / 1000, a = Math.max(0, Math.min(1, (el - 1) / 1.6)) * 0.26;
@@ -785,7 +785,7 @@ function drawZoom(c, tms = 0) {
     // 四根手指彎曲、橫向疊在證件下方，指尖朝左；手背往右下方接手腕與袖子。
     const skin0 = ghost ? '#4a6a72' : '#d6a07a', skinD0 = ghost ? '#34505a' : '#b98059', skinL0 = ghost ? '#58797f' : '#e4b794';   // 紙仙壇：介於藍綠之間的灰青色
     const dm = (hx, f) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hx.substr(i, 2), 16) * f).toString(16).padStart(2, '0')).join('');   // 夜間壓暗
-    const nf = night ? (ghost ? 0.45 : c.glareMesh ? 0.45 : 0.5) : 1;
+    const nf = night ? (ghost || c.glareMesh ? 0.35 : 0.5) : 1;
     const skin = dm(skin0, nf), skinD = dm(skinD0, nf), skinL = dm(skinL0, nf), sleeve = dm('#4a6a8f', nf), cuff = dm('#e8e8e2', nf);
     const cap = (x1, y1, x2, y2, r, col) => { g.strokeStyle = col; g.lineWidth = r * 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
     // 前臂 + 袖口 (往右下方)
@@ -823,7 +823,7 @@ function drawZoom(c, tms = 0) {
     g.drawImage(tmp, 0, 0);
     g.restore();
   }
-  if (c.glareMesh && night) {   // 夜間反光車：證件與手壓暗 (紙仙壇不論是否反光車都固定壓 95%)
+  if (c.glareMesh && night) {   // 夜間反光車：證件與手壓暗 (紙仙壇不論是否反光車都固定壓 90%)
   } else if (c.glareMesh) {   // 反光車：反光會擋住停車證 (斜向亮帶 + 薄霧，只留部分縫隙可辨識)
     g.fillStyle = 'rgba(214,232,246,0.38)'; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(244,250,255,0.88)';
