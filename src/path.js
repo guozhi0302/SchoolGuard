@@ -13,7 +13,7 @@ export const STREET_Z = [LANE_Z[0], LANE_Z[2]];   // 兩個方向在馬路上的
 export const TURN_END_Z = -14;      // 右轉進場的轉彎在 z=-14 才轉完 (轉彎長度拉長 → 曲率更小)；左轉進場在 GATE_Z 轉完後直行到這裡，兩條路線以 z=-14 對齊 s
 export const R_TURN = [Math.abs(STREET_Z[0] - TURN_END_Z), Math.abs(STREET_Z[1] - GATE_Z)];   // 路線0 走近側外線道 (右轉半徑 6.5)、路線1 走遠側內線道 (左轉半徑 12)；每線道約 2.5 m：近側 -23.5/-26.0、遠側 -29.0/-31.5，雙黃線 z=-27.5
 // 左轉弧為橢圓：在路口內 (過了斑馬線後) 才開始轉，不在雙黃線外就切過去
-export const AX_IN_LEFT = 9.5;      // 進校門左轉：從 x=9.5 開始轉 (右斑馬線 x=10~13 之內不轉)
+export const AX_IN_LEFT = 9.5;      // 進校門左轉：從 x=9.5 開始轉 (原右斑馬線 x=10~13 已移除，保留此轉彎起點)
 export const AX_IN_RIGHT = 11.2;    // 進校門右轉：車輛中心一過斑馬線路口側邊緣 (x=-11.1) 就開始轉
 export const AX_OUT_LEFT = 13;      // 出校門左轉：轉到 x=EXIT_X-13≈-9.9 結束 (不壓到左斑馬線 x=-14.1~-11.1)
 export const START_X = 70;          // 出生點 |x|：交通迷的高處鏡頭看得到 x=±42，所以放到 70 (鄰宅庭園東緣)；其他關卡從 s=START_SHIFT 起算，等同原本 x=±42
