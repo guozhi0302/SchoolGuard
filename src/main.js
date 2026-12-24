@@ -119,9 +119,9 @@ const LEVELS = [
   { id: 0, tut: true, name: '教學關', env: 'overcast', shade: 'none', heat: false, desc: '' },
   { id: 1, name: '第一關｜陰天', env: 'overcast', shade: 'none', heat: false, time: 90, spawn: [6.5, 9.5],
     desc: '涼爽的陰天，車輛都會乖乖停下接受檢查。' },
-  { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但有<b>員工證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校<b>拒絕</b>（要放大看校名）。`, name: '第二關｜烈日', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
+  { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但有<b>員工證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校<b>拒絕</b>（要放大看校名）。`, name: '第二關｜熱情的沙漠', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
     desc: '烈日：站在太陽下體力會下降，到校門兩側的<b>陰影</b>休息可以恢復，體力歸零就會中暑。' },
-  { id: 3, staff: 0.15, name: '第三關｜雲影移動', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
+  { id: 3, staff: 0.15, name: '第三關｜天光雲影共徘徊', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
     desc: '雲朵飄移，<b>陰影的位置會隨時間改變</b>，隨時留意哪裡可以躲。' },
   { id: 4, staff: 0.18, name: '第四關｜不耐煩的駕駛', env: 'sun', shade: 'static', heat: true, time: 110, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5,
     desc: '部分駕駛沒有耐心：不及時處理，他們會<b>自己衝進校園</b>，排隊太久也會繞過前車。<br><b>別站在車道上</b>，會被撞到。' },
@@ -1037,7 +1037,7 @@ function tutorialDone() {
     <p>你答對了 <b>${S.tutGood}</b> / ${TUT.length} 輛。</p>
     <div class="ruleBox">接下來的關卡：<br>
       ☁ 第 1 關：陰天，輕鬆練習<br>
-      ☀ 第 2 關：烈日，體力會下降，到<b>陰影</b>休息；開始出現持<b>員工證</b>的車<br>
+      ☀ 第 2 關：熱情的沙漠，烈日讓體力下降，到<b>陰影</b>休息；開始出現持<b>員工證</b>的車<br>
       ⛅ 第 3 關：雲朵飄移，陰影位置會變<br>
       😠 第 4 關：不耐煩的駕駛，<b>別站在車道上</b><br>
       🌙 第 5 關：夜勤校門，視線差，證件偏暗；校內有出校的車<br>
