@@ -4,7 +4,7 @@ import { loadAll } from './assets.js';
 import * as W from './world.js';
 import { drawSticker, drawStaffId, OWN_SCHOOL, OWN_SCHOOLS, FAKE_SCHOOLS, GHOST_SCHOOL, CURRENT_YEAR, stickerLabel } from './sticker.js';
 import { sfx, initAudio, toggleMute, trainSound, trainSoundStop } from './audio.js';
-import { shade, shadeAt, updateClouds } from './shade.js';
+import { shade, shadeAt, updateClouds, setCloudCount } from './shade.js';
 import { GATE_Z, LANE_Z, poseAt, inRightCurve, curvePose, sOfZ, S_ARC0, S_ARC1, S_END, ROUTE_COUNT, EXIT_ROUTES, EXIT_INFO, ROUTE_END, BLD_IN, EXIT_BUSY, START_SHIFT } from './path.js';
 
 const $ = (id) => document.getElementById(id);
@@ -130,7 +130,7 @@ const LEVELS = [
     desc: '涼爽的陰天，車輛都會乖乖停下接受檢查。' },
   { id: 2, staff: 0.12, rule: `🪪 <b>新規則</b>：沒貼停車證、但有<b>員工證</b>的車——<b>本校（${OWN_SCHOOL}）或附設醫院放行</b>，其他學校<b>拒絕</b>（要放大看校名）。`, name: '第二關｜熱情的沙漠', env: 'sun', shade: 'static', heat: true, time: 100, spawn: [6, 9],
     desc: '烈日：站在太陽下體力會下降，到校門兩側的<b>陰影</b>休息可以恢復，體力歸零就會中暑。' },
-  { id: 3, staff: 0.15, name: '第三關｜天光雲影共徘徊', env: 'sun', shade: 'clouds', heat: true, time: 110, spawn: [6, 9], loose: true,
+  { id: 3, staff: 0.15, name: '第三關｜天光雲影共徘徊', env: 'sun', shade: 'clouds', clouds: 4, heat: true, time: 110, spawn: [6, 9], loose: true,
     desc: '雲朵飄移，<b>陰影的位置會隨時間改變</b>，隨時留意哪裡可以躲。' },
   { id: 4, staff: 0.18, name: '第四關｜不耐煩的駕駛', env: 'sun', shade: 'static', heat: true, time: 110, spawn: [5, 8], loose: true, impatient: 0.45, patience: 7, bolt: 0.6, qPatience: 1.5,
     desc: '部分駕駛沒有耐心：不及時處理，他們會<b>自己衝進校園</b>，排隊太久也會繞過前車。<br><b>別站在車道上</b>，會被撞到。' },
@@ -856,6 +856,7 @@ function applyLevelEnv() {
   W.setEnv(level.free && freeNight ? 'night' : level.env);
   shade.mode = level.shade;
   W.overlayMat.uniforms.uMode.value = { none: 0, static: 1, clouds: 2 }[level.shade];
+  setCloudCount(level.clouds || 3);
   updateClouds(0); W.syncClouds();
   const ll = W.scene.getObjectByName('lane_lines');   // 第三關起地面標線消失
   if (ll) ll.visible = !level.loose && !level.fixed;

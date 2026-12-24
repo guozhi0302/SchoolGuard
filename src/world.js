@@ -83,7 +83,7 @@ scene.add(overlay);
 
 export function syncClouds() {
   const arr = overlayMat.uniforms.uCloud.value;
-  clouds.forEach((c, i) => arr[i].set(c.x, c.z, c.rx, c.rz));
+  for (let i = 0; i < arr.length; i++) { const c = clouds[i]; if (c) arr[i].set(c.x, c.z, c.rx, c.rz); else arr[i].set(999, 999, 1, 1); }
 }
 
 // ---------------------------------------------------------------- 天空

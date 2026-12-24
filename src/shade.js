@@ -1,7 +1,7 @@
 // 陰影區域: 邏輯 (JS) 與畫面 (GLSL) 使用同一組公式，確保「看到的陰影 = 判定的陰影」。
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export const CLOUD_N = 3;
+export const CLOUD_N = 4;   // shader 陣列大小 (最多同時 4 朵；實際朵數依關卡，見 setCloudCount)
 // 三朵雲基準速度相同、等間距 (92 m 循環 / 3 ≈ 30.7 m，0.612 m/s ≈ 50 秒一朵)；起點錯開，一開始警衛頭上沒有雲。
 // 不死板：速度忽快忽慢 (位置擺動、約 ±0.15 m/s)，每繞一圈大小 (0.8~1.2 倍) 與 Z 軸位置 (±1.6 m) 都重新隨機，行進中 Z 位置還會緩慢飄移。
 // x0 起點 (公尺)；z0 基準 Z；rx,rz 基準半徑；vx 基準速度(公尺/秒)；A,w,ph 速度擺動
@@ -10,7 +10,20 @@ const CLOUD_DEF = [
   { x0: -9.3, z0: -0.5, rx: 3.32, rz: 5.35, vx: 0.612, A: 1.0, w: 0.13, ph: 2.1 },
   { x0: 21.3, z0: 0.8, rx: 3.87, rz: 5.35, vx: 0.612, A: 1.2, w: 0.08, ph: 4.0 },
 ];
-export const clouds = CLOUD_DEF.map((c) => ({ ...c, x: c.x0, z: c.z0, rx0: c.rx, rz0: c.rz }));
+// 第三關：四朵雲 (92 m 循環 / 4 = 23 m 等間距，0.612 m/s ≈ 37.6 秒一朵)；起點 -32.3、-9.3、13.7、36.7，一開始警衛頭上同樣沒有雲。
+const CLOUD_DEF4 = [
+  { x0: -32.3, z0: 0.5, rx: 3.60, rz: 5.35, vx: 0.612, A: 1.2, w: 0.10, ph: 0.3 },
+  { x0: -9.3, z0: -0.5, rx: 3.32, rz: 5.35, vx: 0.612, A: 1.0, w: 0.13, ph: 2.1 },
+  { x0: 13.7, z0: 0.8, rx: 3.87, rz: 5.35, vx: 0.612, A: 1.2, w: 0.08, ph: 4.0 },
+  { x0: 36.7, z0: -0.3, rx: 3.50, rz: 5.35, vx: 0.612, A: 1.1, w: 0.11, ph: 5.2 },
+];
+const mkClouds = (defs) => defs.map((c) => ({ ...c, x: c.x0, z: c.z0, rx0: c.rx, rz0: c.rz }));
+export const clouds = mkClouds(CLOUD_DEF);
+// 依關卡切換雲朵數量 (n=4：第三關；其餘 3 朵，第六關維持原樣)。就地改寫 clouds 陣列，其他模組持有的參照不變。
+export function setCloudCount(n) {
+  const next = mkClouds(n >= 4 ? CLOUD_DEF4 : CLOUD_DEF);
+  clouds.length = 0; clouds.push(...next);
+}
 export const WRAP = 46;     // 雲影在 x∈[-46,46] 之間循環 (涵蓋左側校園深處)
 
 // 每朵雲每一圈的固定亂數 (同一圈永遠相同)：0~1
