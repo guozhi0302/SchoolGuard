@@ -1194,6 +1194,7 @@ function updateCars(dt) {
     const holdS = S_ARC0[c.route] - 3 - c.L / 2;
     c.held = false;
     if (exitBusy && c.s < holdS + 0.05) { const t0 = c.ts; c.ts = Math.min(c.ts, Math.max(c.s, holdS)); c.held = c.ts < t0 - 0.05; }   // 在校門外等出校車輛：尚未到檢查位置
+    if (level.free && c.state === 'queue' && c.ts < c.s) c.ts = c.s;   // 交通迷：等紅燈的車被排到隊伍後面時，前一輛車其實在它後面；目標點不能比目前位置更後面 (否則車子會一路倒退、被推到幾萬公尺外而消失)
   });
   for (const c of [...cars]) {
     if (c.state === 'queue') {
