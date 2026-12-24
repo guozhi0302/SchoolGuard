@@ -22,6 +22,15 @@ const FRONT_Z = 1.0;          // 檢查位置: 車頭保險桿 z
 const FRONT_S = sOfZ(FRONT_Z); // 對應路徑弧長
 const FOV_STD = 0;   // 主選單與第 1~5 關：用預設視角 (world.js 的 50)
 const CAM7_POS = [-13.5, 28.0, 9.5], CAM7_LOOK = [-2.0, 0.0, -24.0], CAM7_FOV = 80;   // 交通迷：高處遠觀俯視 (要同時看到火車高架橋與誠愛樓一樓車道出入口)
+// 手機直式 (螢幕很窄)：鏡頭視野稍微拉遠、並往右 (+X) 偏，才看得到右側誠愛樓一樓的車道出入口；寬螢幕不變，介於兩者之間依螢幕比例漸變
+const CAM7P_LOOK = [8.5, 0.0, -22.0], CAM7P_FOV = 93;
+function cam7Apply() {
+  const k = clamp((1.4 - window.innerWidth / window.innerHeight) / 0.8, 0, 1);
+  const mix = (p, q) => p + (q - p) * k;
+  W.camOpt.fov = mix(CAM7_FOV, CAM7P_FOV); W.resize();
+  W.camera.position.set(CAM7_POS[0], CAM7_POS[1], CAM7_POS[2]);
+  W.camera.lookAt(mix(CAM7_LOOK[0], CAM7P_LOOK[0]), mix(CAM7_LOOK[1], CAM7P_LOOK[1]), mix(CAM7_LOOK[2], CAM7P_LOOK[2]));
+}
 const CAM6_LOOK = [-1.2, 0.6, -8.5], CAM6_POS = [-1.0, 5.6, 4.3];   // 第六關鏡頭
 const BOOTH_DX = -0.8;         // 第六關：警衛室往左平移 (遠離誠愛樓)
 const BOOTH_DZ = -9;           // 第六關：警衛室 (連同檢查位置、擋桿) 整體往校門方向平移的距離
@@ -632,7 +641,7 @@ function initTouch() {
   base.addEventListener('pointerup', end); base.addEventListener('pointercancel', end);
   $('btnPause').addEventListener('click', () => togglePause());
   $('lvlName').addEventListener('click', () => { if (phase === 'play') togglePause(); });   // 點關卡名稱也能暫停 (再從暫停選單重新開始或回主選單選關)
-  window.addEventListener('resize', applyTouchUI);
+  window.addEventListener('resize', () => { applyTouchUI(); if (level?.free && (phase === 'play' || phase === 'paused')) cam7Apply(); });
   window.addEventListener('orientationchange', applyTouchUI);
   mqCoarse.addEventListener?.('change', applyTouchUI);
   document.addEventListener('contextmenu', (e) => { if (touchUI) e.preventDefault(); });
@@ -953,7 +962,7 @@ function beginPlay() {
   phase = 'play';
   W.camOpt.fov = level.free ? CAM7_FOV : FOV_STD; W.resize();
   W.setTower(!!(level.free || level.fixed));   // 玻璃大樓：只在交通迷與第六關顯示
-  if (level.free) { W.camera.position.set(CAM7_POS[0], CAM7_POS[1], CAM7_POS[2]); W.camera.lookAt(CAM7_LOOK[0], CAM7_LOOK[1], CAM7_LOOK[2]); }
+  if (level.free) cam7Apply();
   else if (level.fixed) { W.camera.position.set(CAM6_POS[0], CAM6_POS[1], CAM6_POS[2]); W.camera.lookAt(CAM6_LOOK[0], CAM6_LOOK[1], CAM6_LOOK[2]); }   // 第六關：鏡頭拉近、對準警衛亭
   else { W.camera.position.copy(W.CAM_BASE); W.camera.lookAt(W.CAM_LOOK); }
   if (level.tut) setMsg(touchUI ? '歡迎來到校門！<br>' + JOY_TIP : '歡迎來到校門！第一輛車正在駛來…');
