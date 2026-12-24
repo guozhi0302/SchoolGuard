@@ -915,6 +915,7 @@ function startLevel(id) {
   phase = 'intro';
   $('hud').classList.remove('hidden');
   $('lvlName').textContent = level.name;
+  $('hudL').classList.toggle('solo', !!(level.tut || level.free));
   $('timeRow').classList.toggle('hidden', !!(level.tut || level.free));
   $('scoreRow').classList.toggle('hidden', !!(level.tut || level.free));
   $('hpBox').classList.toggle('hidden', !level.heat);

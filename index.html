@@ -20,9 +20,9 @@
   body.touch #btnDN { left:8px; top:50px; padding:4px 10px; font-size:13px; line-height:1.3; }   /* 手機：放在標題與暫停鈕之間 */
   .panel { background:var(--ui); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(4px); }
   #hudL { position:absolute; left:14px; top:14px; padding:10px 14px; min-width:170px; line-height:1.55; }
+  #hudL.solo { min-width:0; padding:6px 12px; }   /* 只有關卡名稱 (教學、川流不息)：不留空白 */
   #lvlName { font-weight:700; font-size:15px; color:#ffd36b; }
   #lvlName { cursor:pointer; pointer-events:auto; width:fit-content; }   /* 點關卡名稱：暫停 (可從暫停選單重新開始本關或回主選單重選關卡) */
-  #lvlName::after { content:' ⏸'; font-size:.8em; opacity:.7; }
   #hudL b { font-size:20px; }
   #hpBox { position:absolute; left:50%; top:14px; transform:translateX(-50%); padding:8px 14px; width:min(360px,46vw); text-align:center; }
   #hpTop { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
