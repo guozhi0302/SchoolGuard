@@ -723,18 +723,135 @@ function damageGuard(amount, cause) {
   if (S.hp <= 0) { S.hp = 0; die(cause); }
 }
 
+function showDeadScreen(cause) {
+  showScreen(`<div class="card"><h2>${cause === 'heat' ? '☀ 中暑倒下了…' : '🚗 被車輛撞倒了…'}</h2>
+    <p>${cause === 'heat' ? '長時間暴露在烈日下，警衛體力耗盡。下次記得到陰影處休息。' : '闖入的車輛撞倒了站在車道上的警衛。'}</p>
+    <div class="stats"><span>本關分數</span><b>${S.score}</b></div>
+    <div class="row"><button class="btn go" id="bRetry">重新挑戰本關</button><button class="btn alt" id="bMenu">回主選單</button></div></div>`);
+  $('bRetry').onclick = () => { sfx.click(); startLevel(level.id); };
+  $('bMenu').onclick = () => { sfx.click(); toMenu(); };
+}
+
 function die(cause) {
   if (phase === 'dead') return;
   phase = 'dead'; zooming = false; $('zoom').classList.add('hidden');
   S.cause = cause; guard.fall = 0; sfx.faint();
-  setTimeout(() => {
-    showScreen(`<div class="card"><h2>${cause === 'heat' ? '☀ 中暑倒下了…' : '🚗 被車輛撞倒了…'}</h2>
-      <p>${cause === 'heat' ? '長時間暴露在烈日下，警衛體力耗盡。下次記得到陰影處休息。' : '闖入的車輛撞倒了站在車道上的警衛。'}</p>
-      <div class="stats"><span>本關分數</span><b>${S.score}</b></div>
-      <div class="row"><button class="btn go" id="bRetry">重新挑戰本關</button><button class="btn alt" id="bMenu">回主選單</button></div></div>`);
-    $('bRetry').onclick = () => { sfx.click(); startLevel(level.id); };
-    $('bMenu').onclick = () => { sfx.click(); toMenu(); };
-  }, 1700);
+  startAmbulance(cause);   // 警衛倒下：救護車從左下方開來，停妥 1 秒後才出現結果畫面
+}
+
+// ---------------------------------------------------------------- 救護車 (警衛中暑或被撞倒時)
+let AMB = null;
+let AMB_TEX = null;
+function ambTextures() {
+  if (AMB_TEX) return AMB_TEX;
+  // 車身側面斜條紋：紅線夾螢光黃帶，後段是紅黃交錯的棋盤格 (u 方向 0=車頭、1=車尾)
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#d6f23c'; g.fillRect(0, 96, 1024, 64);
+  g.fillStyle = '#d2232a'; g.fillRect(0, 78, 1024, 14); g.fillRect(0, 164, 1024, 14);
+  for (let r = 0; r < 4; r++) for (let k = 0; k < 8; k++) {
+    g.fillStyle = (r + k) % 2 ? '#d6f23c' : '#d2232a';
+    g.fillRect(660 + k * 44, 96 + r * 40 - 16, 44, 40);
+  }
+  const stripe = new THREE.CanvasTexture(cv); stripe.colorSpace = THREE.SRGBColorSpace;
+  const c2 = document.createElement('canvas'); c2.width = c2.height = 128;
+  const h = c2.getContext('2d'); h.fillStyle = '#d2232a'; h.fillRect(46, 8, 36, 112); h.fillRect(8, 46, 112, 36);
+  const cross = new THREE.CanvasTexture(c2); cross.colorSpace = THREE.SRGBColorSpace;
+  const c3 = document.createElement('canvas'); c3.width = 256; c3.height = 128;
+  const k = c3.getContext('2d'); k.fillStyle = '#1f3fa8'; k.font = 'bold 100px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('✱119', 128, 70);
+  const n119 = new THREE.CanvasTexture(c3); n119.colorSpace = THREE.SRGBColorSpace;
+  const c4 = document.createElement('canvas'); c4.width = 512; c4.height = 256;
+  const e = c4.getContext('2d'); e.translate(512, 0); e.scale(-1, 1); e.fillStyle = '#d2232a'; e.font = 'bold 250px sans-serif'; e.textAlign = 'center'; e.textBaseline = 'middle'; e.fillText('119', 256, 136);
+  const emt = new THREE.CanvasTexture(c4); emt.colorSpace = THREE.SRGBColorSpace;
+  const c5 = document.createElement('canvas'); c5.width = 512; c5.height = 192;
+  const r = c5.getContext('2d'); r.fillStyle = '#d6f23c'; r.fillRect(0, 0, 512, 192);
+  r.fillStyle = '#d2232a';   // 車尾紅黃 V 形反光條 (尖端朝上)
+  for (let i = -2; i < 5; i++) { r.beginPath(); r.moveTo(256 + i * 0 - 0, 0); r.closePath();
+    const y0 = i * 70 - 30; r.beginPath(); r.moveTo(0, y0 + 96); r.lineTo(256, y0); r.lineTo(512, y0 + 96); r.lineTo(512, y0 + 96 + 34); r.lineTo(256, y0 + 34); r.lineTo(0, y0 + 96 + 34); r.closePath(); r.fill(); }
+  const rear = new THREE.CanvasTexture(c5); rear.colorSpace = THREE.SRGBColorSpace;
+  AMB_TEX = { stripe, cross, n119, emt, rear };
+  return AMB_TEX;
+}
+function makeAmbulance() {
+  const o = makeCarObject('van', '#f7f8fa', 'none', false);   // 廂型車車身漆成白色
+  const { root, meta, own } = o;
+  const L = meta.L, Wd = meta.W, H = meta.H || 1.9;
+  const tex = ambTextures();
+  const white = new THREE.MeshStandardMaterial({ color: '#f7f8fa', roughness: 0.4, metalness: 0.2 }); own.push(white);
+  const hl = L * 0.72, hz = -L / 2 + hl / 2;   // 高頂車廂：後端與車尾門齊平，不退縮
+  const hump = new THREE.Mesh(new THREE.BoxGeometry(Wd * 0.98, 0.4, hl), white);
+  hump.position.set(0, H + 0.18, hz); hump.castShadow = true; root.add(hump);
+  for (const sx of [1, -1]) {   // 白色 B 柱：約在車身前 1/3 處
+    const bp = new THREE.Mesh(new THREE.BoxGeometry(0.1, H - 0.72, 0.16), white);
+    bp.position.set(sx * (Wd / 2 + 0.01), 0.72 + (H - 0.72) / 2 + 0.2, L / 2 - L / 3); root.add(bp);
+  }
+  const sm = new THREE.MeshBasicMaterial({ map: tex.stripe, transparent: true, toneMapped: false, side: THREE.DoubleSide }); own.push(sm);
+  const cm = new THREE.MeshBasicMaterial({ map: tex.cross, transparent: true, toneMapped: false, side: THREE.DoubleSide }); own.push(cm);
+  for (const sx of [1, -1]) {
+    const st = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.9, L * 0.9 / 4), sm);
+    st.position.set(sx * (Wd / 2 + 0.012), 0.72, 0); st.rotation.y = sx * Math.PI / 2; st.scale.x = sx; root.add(st);
+    const cr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), cm);
+    cr.position.set(sx * (Wd / 2 + 0.014), 1.02, L * 0.12); cr.rotation.y = sx * Math.PI / 2; root.add(cr);
+  }
+  // 車頂紅色警示燈 (前後各一排，左右交替閃爍) + 光暈
+  const lights = [];
+  for (const [zz, sgn] of [[L * 0.2, 1], [-L * 0.4, -1]]) for (const sx of [-1, 1]) {
+    const mat = new THREE.MeshBasicMaterial({ color: '#ff2a2a', toneMapped: false }); own.push(mat);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(Wd * 0.4, 0.1, 0.16), mat);
+    b.position.set(sx * Wd * 0.22, H + 0.3, zz + sgn * 0.1); root.add(b);
+    const sp = new THREE.SpriteMaterial({ map: HEAD_TEX(), color: '#ff3030', transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0.9 }); own.push(sp);
+    const gl = new THREE.Sprite(sp); gl.scale.set(1.5, 1.5, 1); gl.position.copy(b.position); gl.position.y += 0.08; root.add(gl);
+    lights.push({ mat, sp, phase: sx > 0 ? 0 : 1 });
+  }
+  const tm = new THREE.MeshBasicMaterial({ map: tex.n119, transparent: true, toneMapped: false, side: THREE.DoubleSide }); own.push(tm);
+  const em = new THREE.MeshBasicMaterial({ map: tex.emt, transparent: true, toneMapped: false }); own.push(em);
+  for (const sx of [1, -1]) {   // 側面窗上藍色 119
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), tm);
+    p.position.set(sx * (Wd / 2 + 0.016), 1.5, -L / 3); p.rotation.y = sx * Math.PI / 2; root.add(p);
+  }
+  const rm = new THREE.MeshBasicMaterial({ map: tex.rear, toneMapped: false, side: THREE.DoubleSide }); own.push(rm);
+  const rp = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 0.94, 0.62), rm);   // 車尾下緣 V 形反光條
+  rp.rotation.y = Math.PI; rp.scale.y = -1; rp.position.set(0, 0.62, -L / 2 - 0.02); root.add(rp);
+  const gm2 = new THREE.MeshBasicMaterial({ color: '#1b2229' }); own.push(gm2);
+  for (const sx of [-1, 1]) {   // 車尾雙開門玻璃窗
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 0.38, 0.62), gm2); w.rotation.y = Math.PI; w.position.set(sx * Wd * 0.22, 1.42, -L / 2 - 0.02); root.add(w);
+  }
+  const tl = new THREE.MeshBasicMaterial({ color: '#d21f1f', toneMapped: false }); own.push(tl);
+  for (const sx of [-1, 1]) {   // 車尾上方、下方紅色尾燈
+    const u = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.05), tl); u.position.set(sx * Wd * 0.36, H + 0.05, -L / 2 - 0.03); root.add(u);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.05), tl); d.position.set(sx * Wd * 0.44, 0.72, -L / 2 - 0.03); root.add(d);
+  }
+  const hood = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 0.94, Wd * 0.47), em);   // 引擎蓋紅色反向 119
+  hood.rotation.x = -Math.PI / 2; hood.position.set(0, 1.12, L * 0.36); root.add(hood);
+  if (o.sticker) o.sticker.visible = false;
+  return { ...o, lights, L, Wd };
+}
+function clearAmbulance() {
+  if (!AMB) return;
+  disposeCarObject(AMB.o); AMB = null;
+}
+function startAmbulance(cause) {
+  clearAmbulance();
+  const o = makeAmbulance();
+  const stopX = clamp(guard.x + 2.4, -4, 6), z = clamp(guard.z + 5.2, 8.2, 11);
+  const D = 28, T = 4.0;   // 從 28 公尺外 (左下方畫面外) 開來，減速停妥
+  o.root.position.set(stopX - D, 0, z); o.root.rotation.y = Math.PI / 2;
+  W.scene.add(o.root);
+  AMB = { o, cause, stopX, z, D, T, t: 0, wait: 0, done: false, x: stopX - D };
+  sfx.siren(6);
+}
+function updateAmbulance(dt) {
+  if (!AMB) return;
+  const a = AMB; a.t += dt;
+  const u = Math.min(1, a.t / a.T), x = a.stopX - a.D * (1 - u) * (1 - u);
+  const dx = x - a.x; a.x = x;
+  a.o.root.position.x = x;
+  a.o.wheels.forEach((w) => { w.rotation.x += dx / (a.o.meta.wr || 0.34); });
+  for (const l of a.o.lights) { const on = (Math.floor(a.t * 5) + l.phase) % 2 === 0; l.mat.color.set(on ? '#ff3030' : '#5a1212'); l.sp.opacity = on ? 0.95 : 0.05; }
+  if (u >= 1 && !a.done) {
+    a.wait += dt;
+    if (a.wait >= 1.0) { a.done = true; showDeadScreen(a.cause); }   // 停妥後 1 秒才出現結果畫面
+  }
 }
 
 // ---------------------------------------------------------------- 放大檢視
@@ -865,6 +982,7 @@ function applyLevelEnv() {
 }
 
 function resetCarsAndState() {
+  clearAmbulance();
   [...cars].forEach(removeCar);
   cars = []; lane = [];
   fx.splice(0).forEach((f) => { W.scene.remove(f.s); f.s.material.dispose(); });
@@ -1546,6 +1664,7 @@ function update(dt) {
   if (phase === 'play' || phase === 'dead' || phase === 'result') {
     updateCars(dt);
   }
+  if (phase === 'dead') updateAmbulance(dt);
   if (shade.mode === 'clouds') { updateClouds(S.t); W.syncClouds(); }
   updateGuard(dt);
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -1619,6 +1738,7 @@ function updateGuardPaused() { /* 暫停: 畫面凍結 */ }
 }
 
 window.__game = {
+  die, get amb() { return AMB; },
   W, SIG, sigState, sigInfo, get exitBarrierOpen() { return exitBarrier.open; }, exitMustYield, get inBusyDbg() { return inBusyNow(); }, spawn: (spec) => spawnLaneCar(spec),
   get phase() { return phase; }, S, guard, get lane() { return lane; }, spawnTrain() { if (!train) updateTrain(0); trainT = 0; },
   get train() { return train; }, get slots() { return TRAIN_SLOTS; },

@@ -35,6 +35,7 @@ export const sfx = {
   click() { tone(520, .05, 'triangle', .08); },
   zoom() { tone(300, .08, 'triangle', .06, 0, 600); },
   faint() { tone(400, .8, 'sine', .12, 0, 80); },
+  siren(sec = 5) { for (let i = 0; i * 0.5 < sec; i++) tone(i % 2 ? 640 : 880, .5, 'triangle', .045, i * 0.5); },   // 救護車警笛：高低兩音交替
   step() { tone(120, .05, 'triangle', .03); },
 };
 
