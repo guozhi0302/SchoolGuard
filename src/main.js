@@ -836,7 +836,7 @@ function clearAmbulance() {
 function startAmbulance(cause) {
   clearAmbulance();
   const o = makeAmbulance();
-  const stopX = clamp(guard.x + 2.4, -4, 6), z = clamp(guard.z + 5.2, 8.2, 11);
+  const stopX = 0.4, z = 7.3;   // 固定停車點 (不隨警衛倒下的位置變動)：畫面中下方，車頭離誠愛樓有一段距離
   const D = 28, T = 4.0;   // 從 28 公尺外 (左下方畫面外) 開來，減速停妥
   o.root.position.set(stopX - D, 0, z); o.root.rotation.y = Math.PI / 2;
   W.scene.add(o.root);
@@ -1576,6 +1576,7 @@ function updateHud(dt = 0.016) {
     h.style.opacity = (parseFloat(h.style.opacity || 0) + (target - parseFloat(h.style.opacity || 0)) * Math.min(1, dt * 3)).toFixed(3);
   }
   document.body.classList.toggle('zooming', zooming);
+  document.body.classList.toggle('dead', phase === 'dead');   // 警衛倒下：放行/查看/拒絕按鈕隱藏 (同搖桿)
   $('joy').classList.toggle('hidden', !(touchUI && phase === 'play' && !level?.fixed && !zooming));
   $('btnPause').classList.toggle('hidden', !(touchUI && (phase === 'play' || phase === 'paused')));
   // 提示
