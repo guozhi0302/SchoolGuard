@@ -221,7 +221,7 @@ CARS = {
     'sedan': dict(L=4.60, W=1.82, h0=0.26, nose=0.74, belt=0.96, tail=0.94, zws=0.95, zrf=0.28, zrb=-0.95, zrs=-1.45, roof=1.46, wb=2.70, wr=0.33),
     'suv': dict(L=4.55, W=1.92, h0=0.40, nose=1.00, belt=1.14, tail=1.30, zws=1.00, zrf=0.60, zrb=-1.95, zrs=-2.15, roof=1.74, wb=2.75, wr=0.37),
     'hatch': dict(L=3.95, W=1.72, h0=0.22, nose=0.68, belt=0.92, tail=1.02, zws=0.80, zrf=0.32, zrb=-1.00, zrs=-1.78, roof=1.48, wb=2.50, wr=0.31),
-    'van': dict(L=4.90, W=1.92, h0=0.30, nose=1.02, belt=1.16, tail=1.30, zws=1.28, zrf=0.98, zrb=-2.30, zrs=-2.42, roof=1.98, wb=3.00, wr=0.36),
+    'van': dict(L=4.90, W=1.92, h0=0.30, nose=1.02, belt=1.16, tail=1.30, zws=1.28, zrf=0.98, zrb=-2.30, zrs=-2.42, roof=1.98, wb=3.00, wr=0.36, bz=0.19),
     # 小貨車：平頭 (cab-over) 輕型貨車——車頭短、引擎室不往前凸，擋風玻璃近乎直立，後面是貨斗
     'pickup': dict(L=4.30, W=1.78, h0=0.26, nose=0.92, belt=1.00, tail=0.85, zws=1.86, zrf=1.50, zrb=0.98, zrs=0.88, roof=1.80, wb=2.60, wr=0.31, bed=True),
 }
@@ -276,7 +276,7 @@ def build_car(key, p):
         b.bar((px, belt - 0.02, zws), (px, roof - 0.05, zrf), 0.07, M['Paint'])
         b.bar((px, belt - 0.02, zrs), (px, roof - 0.05, zrb), 0.08, M['Paint'])
         if not p.get('bed'):
-            b.box((px, (belt + roof) / 2 - 0.02, (zrf + zrb) / 2 - 0.05), (0.06, roof - belt - 0.05, 0.10), M['Paint'])   # B 柱 (平頭貨車：車門後緣就是駕駛艙後柱，不另設)
+            b.box((px, (belt + roof) / 2 - 0.02, p.get('bz', (zrf + zrb) / 2 - 0.05)), (0.06, roof - belt - 0.05, 0.10), M['Paint'])   # B 柱 (平頭貨車：車門後緣就是駕駛艙後柱，不另設)
     # 保險桿 / 水箱罩 / 燈 / 車牌
     b.box((0, h0 + 0.15, L / 2 - 0.03), (W * 0.97, 0.30, 0.16), M['Trim'])
     b.box((0, h0 + 0.15, -L / 2 + 0.03), (W * 0.97, 0.30, 0.16), M['Trim'])

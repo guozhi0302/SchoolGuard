@@ -758,7 +758,7 @@ function ambTextures() {
   const h = c2.getContext('2d'); h.fillStyle = '#d2232a'; h.fillRect(46, 8, 36, 112); h.fillRect(8, 46, 112, 36);
   const cross = new THREE.CanvasTexture(c2); cross.colorSpace = THREE.SRGBColorSpace;
   const c3 = document.createElement('canvas'); c3.width = 256; c3.height = 128;
-  const k = c3.getContext('2d'); k.fillStyle = '#1f3fa8'; k.font = 'bold 100px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText('✱119', 128, 70);
+  const k = c3.getContext('2d'); k.fillStyle = k.strokeStyle = '#1f3fa8'; k.font = '900 100px "Arial Black", "Noto Sans CJK TC", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineWidth = 9; k.strokeText('✱119', 128, 70); k.fillText('✱119', 128, 70);   // 粗體：填色再描邊加粗
   const n119 = new THREE.CanvasTexture(c3); n119.colorSpace = THREE.SRGBColorSpace;
   const c4 = document.createElement('canvas'); c4.width = 512; c4.height = 256;
   const e = c4.getContext('2d'); e.translate(512, 0); e.scale(-1, 1); e.fillStyle = '#d2232a'; e.font = 'bold 250px sans-serif'; e.textAlign = 'center'; e.textBaseline = 'middle'; e.fillText('119', 256, 136);
@@ -778,13 +778,15 @@ function makeAmbulance() {
   const L = meta.L, Wd = meta.W, H = meta.H || 1.9;
   const tex = ambTextures();
   const white = new THREE.MeshStandardMaterial({ color: '#f7f8fa', roughness: 0.4, metalness: 0.2 }); own.push(white);
-  const hl = L * 0.72, hz = -L / 2 + hl / 2;   // 高頂車廂：後端與車尾門齊平，不退縮
-  const hump = new THREE.Mesh(new THREE.BoxGeometry(Wd * 0.98, 0.4, hl), white);
-  hump.position.set(0, H + 0.18, hz); hump.castShadow = true; root.add(hump);
-  for (const sx of [1, -1]) {   // 白色 B 柱：約在車身前 1/3 處
-    const bp = new THREE.Mesh(new THREE.BoxGeometry(0.1, H - 0.72, 0.16), white);
-    bp.position.set(sx * (Wd / 2 + 0.01), 0.72 + (H - 0.72) / 2 + 0.2, L / 2 - L / 3); root.add(bp);
-  }
+  // 高頂車廂：側面輪廓依擋風玻璃的斜度向上延伸 (前緣)，後緣依後窗斜度，底部與車尾齊平；不是方塊
+  const y0 = H - 0.1, y1 = H + 0.38;
+  const zf0 = 0.98 - 0.385 * (y0 - 1.92), zf1 = 0.98 - 0.385 * (y1 - 1.92);   // 擋風玻璃線 (z=0.98,y=1.92)，每升 1 m 後退 0.385 m
+  const rs = (2.42 - 2.30) / (1.92 - 1.14), zr0 = -2.30 + rs * (y0 - 1.92), zr1 = -2.30 + rs * (y1 - 1.92);   // 後緣沿後窗玻璃線 (z=-2.30,y=1.92 → z=-2.42,y=1.14) 向上延伸，不突出
+  const shp = new THREE.Shape(); shp.moveTo(zr0, y0); shp.lineTo(zf0, y0); shp.lineTo(zf1, y1); shp.lineTo(zr1, y1); shp.closePath();
+  const hg = new THREE.ExtrudeGeometry(shp, { depth: Wd * 0.98, bevelEnabled: false });
+  hg.rotateY(-Math.PI / 2); hg.translate(Wd * 0.49, 0, 0); own.push(hg);
+  const hump = new THREE.Mesh(hg, white);
+  hump.castShadow = true; root.add(hump);
   const sm = new THREE.MeshBasicMaterial({ map: tex.stripe, transparent: true, toneMapped: false, side: THREE.DoubleSide }); own.push(sm);
   const cm = new THREE.MeshBasicMaterial({ map: tex.cross, transparent: true, toneMapped: false, side: THREE.DoubleSide }); own.push(cm);
   for (const sx of [1, -1]) {
@@ -795,10 +797,10 @@ function makeAmbulance() {
   }
   // 車頂紅色警示燈 (前後各一排，左右交替閃爍) + 光暈
   const lights = [];
-  for (const [zz, sgn] of [[L * 0.2, 1], [-L * 0.4, -1]]) for (const sx of [-1, 1]) {
+  for (const [zz, sgn] of [[0.62, 1], [-1.95, -1]]) for (const sx of [-1, 1]) {
     const mat = new THREE.MeshBasicMaterial({ color: '#ff2a2a', toneMapped: false }); own.push(mat);
     const b = new THREE.Mesh(new THREE.BoxGeometry(Wd * 0.4, 0.1, 0.16), mat);
-    b.position.set(sx * Wd * 0.22, H + 0.3, zz + sgn * 0.1); root.add(b);
+    b.position.set(sx * Wd * 0.22, H + 0.4, zz + sgn * 0.1); root.add(b);
     const sp = new THREE.SpriteMaterial({ map: HEAD_TEX(), color: '#ff3030', transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, opacity: 0.9 }); own.push(sp);
     const gl = new THREE.Sprite(sp); gl.scale.set(1.5, 1.5, 1); gl.position.copy(b.position); gl.position.y += 0.08; root.add(gl);
     lights.push({ mat, sp, phase: sx > 0 ? 0 : 1 });
@@ -822,7 +824,8 @@ function makeAmbulance() {
     const d = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.3, 0.05), tl); d.position.set(sx * Wd * 0.44, 0.72, -L / 2 - 0.03); root.add(d);
   }
   const hood = new THREE.Mesh(new THREE.PlaneGeometry(Wd * 0.94, Wd * 0.47), em);   // 引擎蓋紅色反向 119
-  hood.rotation.x = -Math.PI / 2; hood.position.set(0, 1.12, L * 0.36); root.add(hood);
+  const hs = (1.16 - 1.02) / (L / 2 - 1.28), hz0 = L * 0.37;   // 引擎蓋由擋風玻璃底 (z=1.28, y=1.16) 向車頭斜降到 (L/2, 1.02)：字貼著斜面，不被蓋面切掉
+  hood.rotation.x = -Math.PI / 2 + Math.atan(hs); hood.position.set(0, 1.16 - (hz0 - 1.28) * hs + 0.03, hz0); root.add(hood);
   if (o.sticker) o.sticker.visible = false;
   return { ...o, lights, L, Wd };
 }
